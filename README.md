@@ -52,7 +52,21 @@ every key press shown. The apps have [their own video](https://github.com/hartj7
 
 1. [Status: what is tested and what isn't](#status-what-is-tested-and-what-isnt)
 2. [Install](#install)
+   - [The welcome tour](#the-welcome-tour)
+   - [Getting online](#getting-online)
+   - [Date and time](#date-and-time)
+   - [Logging in](#logging-in)
 3. [Using it](#using-it)
+   - [Find anything: just type](#find-anything-just-type)
+   - [Open any app](#open-any-app)
+   - [Quick settings](#quick-settings)
+   - [The keys for any screen](#the-keys-for-any-screen)
+   - [Go home, lock the screen](#go-home-lock-the-screen)
+   - [Typing: word suggestions](#typing-word-suggestions)
+   - [Installing apps](#installing-apps)
+   - [Updating ZeroOS](#updating-zeroos)
+   - [All the keys](#all-the-keys)
+   - [Battery and memory](#battery-and-memory)
 4. [Apps](#apps)
 5. [Troubleshooting](#troubleshooting)
 6. [How it works](#how-it-works)
@@ -145,10 +159,25 @@ the download link can show "not found". Wait a bit, or grab the image from an
 [older release](https://github.com/hartj77-blip/CardPuter-OS.4ME-U/releases) and update from
 the device afterwards.
 
+### The welcome tour
+
+What the first start looks like once the boot is done: nine short pages, with one to practise the
+arrow keys on. In each clip the key being pressed is shown large on the right and lights up on
+the keyboard. They are recorded in the
+[browser simulator](https://hartj77-blip.github.io/emu-cardputer-os.4me-u/), which runs the same
+code.
+
+![The welcome tour: nine pages, Enter turns the page, and the arrow keys are practised with Fn + F, Z, X and C](docs/gifs/welcome-tour.gif)
+
 ### Getting online
 
-- On the device: open Settings, then Wi-Fi (or type `wifi` on the home screen), pick your network,
-  type the password and press Enter.
+From the last page of the tour press **1**, or later open **Settings > Wi-Fi** (or type `wifi` on
+the home screen). Pick your network, type the password and press Enter:
+
+![Joining Wi-Fi: press 1 on the last page of the tour, move to the network with Fn + X, Enter, type the password, Enter](docs/gifs/wifi.gif)
+
+Other ways to get online:
+
 - Before the first boot: in Raspberry Pi Imager, fill in your Wi-Fi name and password in its
   settings before writing the card. ZeroOS picks them up on first boot.
 - Through your phone: use the [Tether](docs/TETHER.md) app (Wi-Fi hotspot, USB or Bluetooth).
@@ -158,6 +187,8 @@ the device afterwards.
   between it and the built-in Wi-Fi ([details](docs/HARDWARE.md#usb-wi-fi-adapters)).
 
 ### Date and time
+
+![Setting the time zone: press 2 on the last page of the tour, 4 for Time zone, type the start of a city, Enter](docs/gifs/time-zone.gif)
 
 A fresh image is on UTC. Open **Settings > Date & time** (or type `time` on the home screen) and
 pick your **Time zone**: type the start of your city's name to find it. Online, the time sets
@@ -184,51 +215,50 @@ the card; ZeroOS then runs as that user instead of `pi`. This needs a version ne
 ## Using it
 
 The quickest way to learn it is the welcome tour on the device: it opens by itself the first time,
-and typing `tour` on the home screen opens it again. It has a page to practise the arrow keys on.
+and typing `tour` on the home screen opens it again. The clips below show the everyday things,
+one each. Arrow keys move, Enter opens, Esc goes back. On the built-in keyboard the arrows are
+Fn + F, Z, X and C. Every key is listed under [All the keys](#all-the-keys).
 
-Arrow keys move, Enter opens, Esc goes back. The \` key also works as Esc. On the built-in
-keyboard the arrows are Fn + F, Z, X and C.
+### Find anything: just type
 
-| Key | What it does |
-| --- | --- |
-| Esc | Back. Hold it to go to the home screen from anywhere but the Terminal (Ctrl+Q leaves that) |
-| Ctrl + Space | Taskbar panel: Wi-Fi, Bluetooth, volume, brightness, battery |
-| 1 to 9 | Pick an item. In a list, the 1st to 9th row, like a phone menu (when you're not typing) |
-| 0 | Show the keys for the current screen |
-| Tab | Menu of everything you can do on the current screen (on screens using the new layout) |
-| Ctrl + a letter | Run the menu item with that letter without opening the menu |
-| Fn + J (PRSC) | Screenshot of the screen, saved as a PNG in `~/Pictures/Screenshots` |
-| Fn + H (HELP) | Same as 0: the keys for the current screen |
-| Hold the top-right button (Tab) | Lock: the screen goes off. The next key shows the lock screen (time, date, what's playing); Tab unlocks |
-| Letters | In a list, find a row: only the rows that match stay |
-| Tab, while typing | Finish the word: types the first suggestion shown in the top bar. See [Typing](#typing-word-suggestions) |
+On the home screen, start typing. Search finds apps, settings and actions ("wifi", "bright",
+"mute", "bt"), the best match first. Enter opens it, Esc clears the search.
 
-On the home screen:
+![Typing bri on the home screen finds Brightness; Enter opens the Display settings](docs/gifs/search.gif)
 
-| Key | What it does |
-| --- | --- |
-| Letters | Search apps, settings and actions ("wifi", "bright", "mute", "bt"; "music" once Media is installed). The best match is first, and Enter opens it |
-| 1 to 7 | Open the pinned apps. While searching, 1 to 9 pick a result |
-| Esc | Clear the search |
-| Tab | Open All apps (every app, A to Z). There, Tab on an app, P, then 1 to 7 pins it on that key |
+### Open any app
 
-Ctrl, Shift, Fn and Sym are sticky: tap one and then press the next key. Apps show their own keys
-on screen. For example, in Media Space pauses and M skips to the next track, and in IR Remote L learns a button from
-another remote. The full list is in [Keys](docs/KEYS.md), and the reasoning behind the layout is
-in [UX](docs/UX.md).
+**1** to **7** open the pinned apps. **Tab** opens All apps, every app A to Z: move with
+Fn + X and Fn + F, or type to filter, and press Enter. There, Tab on an app, P, then 1 to 7 pins
+it on that key.
 
-A USB or Bluetooth keyboard works too. ZeroShell reads every keyboard it finds, including ones
-plugged in after boot.
+![Tab opens All apps; Fn + X moves down, typing cl filters to Clock, Enter opens it](docs/gifs/all-apps.gif)
 
-Installing apps: open Apps, pick one and press Enter. The list includes
-[M5Stack's app store](docs/APPS.md#m5stacks-app-store) too (marked M5): about 190 community apps
-made for M5's launcher, which ZeroOS opens full screen (hold Esc for 3 seconds to leave one).
-Update all at the top of the list (or Ctrl + U) updates everything.
+### Quick settings
 
-Updating ZeroOS: open Update. No re-flashing needed, see [Updates](docs/UPDATE.md) and
-[How ZeroOS updates itself](#how-zeroos-updates-itself).
+**Ctrl**, then **Space**, from anywhere: Wi-Fi, Bluetooth, volume, brightness, battery and the
+clock. Move with Fn + Z and Fn + C, Enter switches the one in focus, Esc closes it.
+
+![Ctrl then Space opens the quick settings; Fn + C moves along, Enter mutes the sound](docs/gifs/quick-settings.gif)
+
+### The keys for any screen
+
+Press **0** (or Fn + H) on any screen to see its keys. Any key closes the list. **Tab** shows the
+screen's menu.
+
+![In Settings, 0 shows the keys for that screen](docs/gifs/keys-help.gif)
+
+### Go home, lock the screen
+
+**Hold Esc** for a second to go home from anywhere (in the Terminal, Ctrl + Q). **Hold Tab** to
+lock: the screen goes off. The next key shows the lock screen with the time and what's playing,
+and Tab unlocks.
+
+![Holding Esc goes home from Settings; holding Tab locks; A shows the lock screen; Tab unlocks](docs/gifs/home-and-lock.gif)
 
 ### Typing: word suggestions
+
+![In Notes: typing wan, then Tab, gives want; Tab finishes meet and tomorrow; Sym + B types the full stop](docs/gifs/word-suggestions.gif)
 
 The keyboard is small, so ZeroOS finishes words for you. It works in every text box: Notes, the AI
 and Mesh chats, Git commit messages, names and searches, in ZeroOS's own screens and in installed
@@ -277,6 +307,62 @@ edit or delete the file.
 
 It costs almost nothing: no background work, about 6 KB for the built-in words and at most 6 KB
 for yours. [How word suggestions work](#how-word-suggestions-work) has the details.
+
+### Installing apps
+
+Open **Apps**, pick one and press **Enter**: it downloads, installs what it needs and appears on
+the home screen. **Update all** at the top of the list (or Ctrl + U) updates everything. The list
+includes [M5Stack's app store](docs/APPS.md#m5stacks-app-store) too (marked M5): about 190
+community apps made for M5's launcher, which ZeroOS opens full screen (hold Esc for 3 seconds to
+leave one). The [apps repository](https://github.com/hartj77-blip/CardPuter-Apps.4ME-U#how-to) has
+clips of the rest: updating, removing, and adding your own sources.
+
+![In Apps, typing comp filters the list to Compass; Enter shows its details, Enter again installs it](docs/gifs/install-an-app.gif)
+
+### Updating ZeroOS
+
+Open **Update** (type `update` on the home screen). It asks the update server for the newest
+version, and Enter installs it. No re-flashing, and your files and settings stay. In the clip the
+simulator offers a made-up version number. See [Updates](docs/UPDATE.md) and
+[How ZeroOS updates itself](#how-zeroos-updates-itself).
+
+![Update: looking for the newest version, Enter installs it, then it downloads and installs](docs/gifs/update-zeroos.gif)
+
+### All the keys
+
+Arrow keys move, Enter opens, Esc goes back. The \` key also works as Esc. On the built-in
+keyboard the arrows are Fn + F, Z, X and C.
+
+| Key | What it does |
+| --- | --- |
+| Esc | Back. Hold it to go to the home screen from anywhere but the Terminal (Ctrl+Q leaves that) |
+| Ctrl + Space | Taskbar panel: Wi-Fi, Bluetooth, volume, brightness, battery |
+| 1 to 9 | Pick an item. In a list, the 1st to 9th row, like a phone menu (when you're not typing) |
+| 0 | Show the keys for the current screen |
+| Tab | Menu of everything you can do on the current screen (on screens using the new layout) |
+| Ctrl + a letter | Run the menu item with that letter without opening the menu |
+| Fn + J (PRSC) | Screenshot of the screen, saved as a PNG in `~/Pictures/Screenshots` |
+| Fn + H (HELP) | Same as 0: the keys for the current screen |
+| Hold the top-right button (Tab) | Lock: the screen goes off. The next key shows the lock screen (time, date, what's playing); Tab unlocks |
+| Letters | In a list, find a row: only the rows that match stay |
+| Tab, while typing | Finish the word: types the first suggestion shown in the top bar. See [Typing](#typing-word-suggestions) |
+
+On the home screen:
+
+| Key | What it does |
+| --- | --- |
+| Letters | Search apps, settings and actions ("wifi", "bright", "mute", "bt"; "music" once Media is installed). The best match is first, and Enter opens it |
+| 1 to 7 | Open the pinned apps. While searching, 1 to 9 pick a result |
+| Esc | Clear the search |
+| Tab | Open All apps (every app, A to Z). There, Tab on an app, P, then 1 to 7 pins it on that key |
+
+Ctrl, Shift, Fn and Sym are sticky: tap one and then press the next key. Apps show their own keys
+on screen. For example, in Media Space pauses and M skips to the next track, and in IR Remote L learns a button from
+another remote. The full list is in [Keys](docs/KEYS.md), and the reasoning behind the layout is
+in [UX](docs/UX.md).
+
+A USB or Bluetooth keyboard works too. ZeroShell reads every keyboard it finds, including ones
+plugged in after boot.
 
 ### Battery and memory
 
