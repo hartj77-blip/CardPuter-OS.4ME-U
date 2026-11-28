@@ -56,6 +56,10 @@ install -m 0644 "$F/remote/tmux.conf"          "$D/etc/zeroos/tmux.conf"
 # The Apps app: zeroos-apps installs and removes them.
 install -m 0755 "$F/apps/zeroos-apps"          "$D/usr/bin/zeroos-apps"
 install -D -m 0644 "$F/apps/apt-lock-wait.conf"   "$D/etc/apt/apt.conf.d/90zeroos-lock-wait"
+# GPU memory follows Dock (hardware video decoding), and the decoder is
+# hidden while it's too small (docs/PERFORMANCE.md, "GPU memory").
+install -m 0755 "$F/video/zeroos-gpu-mem"      "$D/usr/lib/zeroos/gpu-mem"
+install -D -m 0644 "$F/video/apt-gpu-mem.conf" "$D/etc/apt/apt.conf.d/90zeroos-gpu-mem"
 install -m 0755 "$F/apps/m5-fb0-link"         "$D/usr/lib/zeroos/m5-fb0-link"
 install -m 0755 "$F/apps/m5-registry"         "$D/usr/lib/zeroos/m5-registry"
 install -m 0755 "$F/apps/m5-fixups"           "$D/usr/lib/zeroos/m5-fixups"

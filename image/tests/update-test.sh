@@ -171,6 +171,20 @@ grep -qx 'DPKG::Lock::Timeout "900";' "$T/x/etc/apt/apt.conf.d/90zeroos-lock-wai
 grep -q '^ExecStartPre=-+/usr/lib/zeroos/console-on-lcd 3$' "$ROOT/image/stage-zeroos/files/remote/zeroos-terminal.service" &&
     [ -x "$T/x/usr/lib/zeroos/console-on-lcd" ] &&
     ok "console-on-lcd: in the package and run before the Terminal" || bad "console-on-lcd: not packaged or not run"
+# gpu_mem follows Dock; the decoder is hidden while gpu_mem is too small.
+G=$T/x/usr/lib/zeroos/gpu-mem
+[ -x "$G" ] && grep -q 'gpu-mem sync' "$T/x/etc/apt/apt.conf.d/90zeroos-gpu-mem" &&
+    grep -q 'PROGRAM="/usr/lib/zeroos/gpu-mem check", RESULT=="low"' "$T/x/etc/udev/rules.d/90-zeroos.rules" &&
+    ok "gpu-mem: in the package, run by apt and udev" || bad "gpu-mem: not packaged or not run"
+GC=$T/gpu-config.txt
+printf 'x=1\ngpu_mem=32\n' > "$GC"
+ZEROOS_CONFIG_TXT=$GC ZEROOS_DOCK_INSTALLED=1 sh "$G" sync >/dev/null
+grep -qx 'gpu_mem=64' "$GC" && ok "gpu-mem: 64 with Dock" || bad "gpu-mem: not raised with Dock"
+ZEROOS_CONFIG_TXT=$GC ZEROOS_DOCK_INSTALLED=0 sh "$G" sync >/dev/null
+grep -qx 'gpu_mem=32' "$GC" && ok "gpu-mem: back to 32 without Dock" || bad "gpu-mem: not lowered without Dock"
+printf 'gpu_mem=128\n' > "$GC"
+ZEROOS_CONFIG_TXT=$GC ZEROOS_DOCK_INSTALLED=0 sh "$G" sync >/dev/null
+grep -qx 'gpu_mem=128' "$GC" && ok "gpu-mem: a value set by hand is kept" || bad "gpu-mem: changed a value set by hand"
 
 # --- the updater ---------------------------------------------------------
 mkdir -p "$T/bin" "$T/run" "$T/state"

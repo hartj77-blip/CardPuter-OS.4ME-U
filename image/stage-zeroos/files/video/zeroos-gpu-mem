@@ -1,0 +1,52 @@
+#!/bin/sh
+# GPU memory for hardware video decoding (docs/PERFORMANCE.md, "GPU memory").
+#
+# The image boots with gpu_mem=32 to give RAM to Linux. At that size the
+# firmware's H.264 decoder can't work: the first decode hangs the firmware's
+# media services (VCHIQ), and the camera is dead until a reboot. Decoding
+# needs gpu_mem=64 (48 isn't enough). Only Dock plays video on a monitor, so:
+#
+#   gpu-mem check   prints "ok" if the GPU has enough memory to decode, else
+#                   "low". The udev rule (90-zeroos.rules) hides the decoder
+#                   from apps when it's "low", so they decode on the CPU.
+#   gpu-mem sync    sets gpu_mem in config.txt: 64 while the Dock app is
+#                   installed, 32 without it. Run after every apt/dpkg run
+#                   and by the zeroos postinst; takes effect at the next boot.
+#                   A value someone set by hand (not 32 or 64) is left alone.
+set -eu
+CONFIG=${ZEROOS_CONFIG_TXT:-/boot/firmware/config.txt}
+NEED=64
+
+running_mb() {
+    m=$(vcgencmd get_mem gpu 2>/dev/null | sed -n 's/^gpu=\([0-9]*\)M$/\1/p')
+    [ -n "$m" ] || m=$(sed -n 's/^gpu_mem=\([0-9]*\).*/\1/p' "$CONFIG" 2>/dev/null | tail -1)
+    echo "${m:-0}"
+}
+
+dock_installed() {
+    [ "${ZEROOS_DOCK_INSTALLED:-}" = 1 ] && return 0
+    [ "${ZEROOS_DOCK_INSTALLED:-}" = 0 ] && return 1
+    dpkg-query -W -f='${db:Status-Status}' zeroos-app-dock 2>/dev/null | grep -qx installed
+}
+
+case "${1:-}" in
+check)
+    [ "$(running_mb)" -ge "$NEED" ] && echo ok || echo low
+    ;;
+sync)
+    [ -f "$CONFIG" ] || exit 0
+    if dock_installed; then want=$NEED; else want=32; fi
+    have=$(sed -n 's/^gpu_mem=\([0-9]*\).*/\1/p' "$CONFIG" | tail -1)
+    case "$have" in
+    "$want") exit 0 ;;
+    32|64) sed -i "s/^gpu_mem=.*/gpu_mem=$want/" "$CONFIG" ;;
+    "") echo "gpu_mem=$want" >> "$CONFIG" ;;
+    *) exit 0 ;;   # set by hand: not ours to change
+    esac
+    echo "zeroos: gpu_mem=$want from the next boot ($( [ "$want" = "$NEED" ] && echo "Dock: video decoded in hardware" || echo "no Dock: RAM back to Linux"))"
+    ;;
+*)
+    echo "usage: gpu-mem check|sync" >&2
+    exit 2
+    ;;
+esac

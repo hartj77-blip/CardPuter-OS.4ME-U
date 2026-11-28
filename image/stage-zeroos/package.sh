@@ -145,6 +145,10 @@ if [ -x "$ROOT/usr/lib/zeroos/bluetooth-conf" ]; then
     bt_changed=$("$ROOT/usr/lib/zeroos/bluetooth-conf" "$ROOT/etc/bluetooth/main.conf" 2>/dev/null || true)
 fi
 [ -n "$bt_changed" ] && changed="$changed /etc/bluetooth/main.conf"
+# gpu_mem: 64 with the Dock app (hardware video decoding), else 32.
+if [ -x "$ROOT/usr/lib/zeroos/gpu-mem" ]; then
+    ZEROOS_CONFIG_TXT=$ROOT/boot/firmware/config.txt "$ROOT/usr/lib/zeroos/gpu-mem" sync || true
+fi
 # The LCD as fb0 from the next boot (same line as 01-run.sh): the firmware's
 # boot framebuffer (simplefb) otherwise takes fb0 and is removed when vc4
 # starts, leaving no /sys/class/graphics/fb0, which M5Stack's apps read.
