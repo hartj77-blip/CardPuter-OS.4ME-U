@@ -47,6 +47,12 @@ constexpr uint32_t kRepeatDelay = 400, kRepeatEvery = 80;
 constexpr uint32_t kHoldHomeMs = 600;   // hold Esc this long: home (docs/UX.md)
 constexpr uint32_t kHoldLockMs = 600;   // hold Tab this long: screen off (docs/KEYS.md)
 constexpr uint32_t kExternalQuitMs = 3000;   // an M5Stack app: hold Esc this long to stop it (as M5's launcher)
+// The camera app quits on its own when Esc or 4 is held, but M5Stack's
+// camera_app can hang on the way out (its audio engine waits forever for a
+// PulseAudio thread), leaving its last frame on the LCD. After such a hold,
+// give it this long to go, then stop it ourselves.
+constexpr uint32_t kCameraQuitHoldMs = 800;
+constexpr uint32_t kCameraQuitGraceMs = 3000;
 
 // Only movement and deleting repeat. Enter, Tab and letters are actions
 // (install, record, save a waypoint): holding one must not do it 10 times.
@@ -66,7 +72,7 @@ void keypad_hook(lv_indev_t* indev, lv_indev_data_t* data) {
     bool new_press = pressed && (g_last_state == LV_INDEV_STATE_RELEASED || data->key != g_last_key);
     if (pressed) g_last_key = data->key;
     g_last_state = data->state;
-    if (Shell::get().in_external()) Shell::get().external_key(data->key, pressed);
+    if (Shell::get().in_external() || Shell::get().in_camera()) Shell::get().external_key(data->key, pressed);
     // PRSC while the Terminal, the camera or an M5Stack app has the screen:
     // its keys never reach handle_key, but the LCD can still be saved.
     if (new_press && data->key == kKeyPrintScreen && Shell::get().handed_off() && !power().screen_off())
@@ -400,6 +406,19 @@ void Shell::tick_cb(lv_timer_t* t) {
         std::fprintf(stderr, "zeroshell: Esc held, stopping %s\n", s->app_id_.c_str());
         hal().external_close();
     }
+    // Esc or 4 held in the camera: it should be quitting. If it's still
+    // there a few seconds later, it hung on the way out.
+    if (s->in_camera() && s->external_esc_since_ && !s->camera_quit_since_ &&
+        lv_tick_elaps(s->external_esc_since_) > kCameraQuitHoldMs)
+        s->camera_quit_since_ = lv_tick_get() | 1;
+    if (s->in_camera() && s->camera_quit_since_ &&
+        lv_tick_elaps(s->camera_quit_since_) > kCameraQuitGraceMs) {
+        s->camera_quit_since_ = 0;
+        if (hal().camera_active()) {
+            std::fprintf(stderr, "zeroshell: camera app didn't quit, stopping it\n");
+            hal().camera_close();   // SIGTERM, SIGKILL after ~1 s
+        }
+    }
     // Terminal closed (exit, or tmux detach with Ctrl+Q), camera app or
     // M5Stack app closed: take the screen back.
     if (s->handoff_ && lv_tick_elaps(s->handoff_since_) > 1500) {
@@ -419,6 +438,7 @@ void Shell::tick_cb(lv_timer_t* t) {
             }
             s->handoff_ = s->handoff_camera_ = s->handoff_external_ = false;
             s->external_esc_since_ = 0;
+            s->camera_quit_since_ = 0;
             power().set_handoff(false);
             s->screen_changed();
         }
@@ -825,6 +845,7 @@ bool Shell::open_terminal(const std::string& command) {
 bool Shell::open_camera() {
     if (!hal().camera_open()) return false;
     handoff_ = handoff_camera_ = true;
+    external_esc_since_ = camera_quit_since_ = 0;
     handoff_since_ = lv_tick_get();
     power().set_handoff(true);
     screen_changed();
@@ -842,7 +863,8 @@ bool Shell::open_external(const std::string& command) {
 }
 
 void Shell::external_key(uint32_t key, bool pressed) {
-    if (pressed && (key == LV_KEY_ESC || key == '`')) {
+    bool quit_key = key == LV_KEY_ESC || key == '`' || (handoff_camera_ && key == '4');
+    if (pressed && quit_key) {
         if (!external_esc_since_) external_esc_since_ = lv_tick_get() | 1;   // 0 means "not held"
     } else {
         external_esc_since_ = 0;

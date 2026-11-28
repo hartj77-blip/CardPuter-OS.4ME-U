@@ -64,7 +64,9 @@ public:
     // Holding Esc for 3 s stops it, as on M5's launcher; then Home.
     bool open_external(const std::string& command);
     bool in_external() const { return handoff_ && handoff_external_; }
-    // Keypad hook, while an M5Stack app has the screen: Esc going down or up.
+    bool in_camera() const { return handoff_ && handoff_camera_; }
+    // Keypad hook, while an M5Stack app or the camera app has the screen:
+    // Esc (or, in the camera, 4) going down or up.
     void external_key(uint32_t key, bool pressed);
     const std::string& current_app() const { return app_id_; }
     // Bumped each time an app opens or closes (key repeat stops at a switch).
@@ -101,6 +103,7 @@ private:
     bool handoff_external_ = false; // handed to an M5Stack app
     bool drawing_ = true;           // LVGL takes redraws (off: screen off or handed over)
     uint32_t external_esc_since_ = 0;   // Esc held down since (0: it isn't)
+    uint32_t camera_quit_since_ = 0;    // camera app asked to quit (held Esc/4) at (0: not)
     uint32_t handoff_since_ = 0;
     uint32_t toast_since_ = 0;
     bool toast_shown_ = false;
