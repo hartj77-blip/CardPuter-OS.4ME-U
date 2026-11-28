@@ -471,7 +471,7 @@ separate package with its own version, so updating one app never touches another
 | RF Tools | Spectrum, scanner, weather sensors, aircraft, APRS, FT8 and more. Needs an RTL-SDR dongle |
 
 Apps that need extra software bring it with them and take it away again when removed: Remote
-installs Tailscale, Sync installs Syncthing, Camera installs libcamera, Mesh installs
+installs Tailscale, Sync installs Syncthing, Camera installs rpicam-apps-lite and M5Stack's CameraApp, Mesh installs
 meshtasticd, Maps installs gpsd and Navit. None of that is on the base image.
 
 Every app above can be tried without a Cardputer in the
@@ -1246,7 +1246,15 @@ The unit tests (`shell/tests/`) cover key translation, IR code encoding and Flip
 the Jellyfin client, the AI app's requests and replies (no network), the parser for M5Stack
 launcher entries, finding the LCD's DRM card and swapping two cards for an M5Stack app
 (`shell/tests/lcd_drm_test.cpp`), and word suggestions (which word is being typed, what is offered, what is
-learned, saved and forgotten: `shell/tests/suggest_test.cpp`). `image/tests/update-test.sh` builds a real update package and drives
+learned, saved and forgotten: `shell/tests/suggest_test.cpp`). They also cover what Home search and
+list filters find and in which order (`search_match_test.cpp`), finding Wi-Fi adapters in a made-up
+`/sys` (`wifi_adapters_test.cpp`), reading a phone's Bluetooth music player (`bt_player_test.cpp`),
+the flags given to `tailscale up` (`tailscale_up_test.cpp`), Settings > Running programs
+(`proc_test.cpp`), and starting and stopping services only while they're needed
+(`demand_test.cpp`). With the device build, `shell/tests/device/demand_test.py` checks that the
+status bar starts no programs, and `handoff_test.py` that home is drawn again after an M5Stack app
+closes. `shell/tests/games/testcore.c` is a test-pattern libretro core, so Libretro can be opened
+and screenshotted in CI. `image/tests/update-test.sh` builds a real update package and drives
 `zeroos-update` against a folder standing in for the server, with stand-ins for `dpkg -i` and
 `systemctl`: finding an update, refusing a bad checksum or a malformed manifest, installing,
 rolling back by hand and rolling back a version that keeps crashing. `image/tests/apps-test.sh`
@@ -1381,6 +1389,9 @@ cmake -S shell -B build/headless -DZS_BACKEND=headless && cmake --build build/he
 | `NOTIFY_SOCKET`, `WATCHDOG_USEC` | Set by systemd, not by hand: where and how often to send the watchdog ping |
 | `ZS_GAMES_DIR`, `ZS_GAMES_CORES` | Where the Libretro app looks for games and libretro cores |
 | `ZEROOS_IR_DB` | Use another IR code database |
+| `ZS_WELCOME=0` | Don't open the welcome tour on a first start (the tests) |
+| `ZS_MOCK_USB_WIFI=1` | With simulated hardware, plug in a pretend USB Wi-Fi adapter |
+| `ZS_SYSROOT`, `ZS_DEMAND`, `ZS_DEMAND_GRACE` | For the tests of services started only while needed: a folder standing in for `/`, force that behaviour on (1) or off (0), and how many seconds a service is kept after the last use |
 
 ### Build for the device
 
@@ -1399,7 +1410,7 @@ image/package.sh build/device/zeroshell build/update
 ```
 
 Build the app packages and the SD card image. The image needs
-[Docker](https://docs.docker.com/get-docker/) and about 20 GB of disk, and takes 1 to 2 hours on
+[Docker](https://docs.docker.com/get-docker/) and about 20 GB of disk, and takes 1.5 to 3 hours on
 an x86 PC (about 10 minutes on an arm64 machine with `PIGEN_NATIVE=1`):
 
 ```sh
