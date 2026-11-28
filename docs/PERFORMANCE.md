@@ -13,7 +13,7 @@ as they come in.
 | Change | Where | Why |
 | --- | --- | --- |
 | No desktop. Image stops after pi-gen stage2 | `image/build.sh` | X/Wayland plus a desktop costs 150-250 MB. ZeroShell draws straight to the framebuffer. |
-| `gpu_mem=32` | `stage-zeroos/01-run.sh` | No 3D desktop to feed; gives the rest back to Linux. |
+| `gpu_mem=32` | `stage-zeroos/01-run.sh` | No 3D desktop to feed; gives the rest back to Linux. With the Dock app installed it's 64 instead; see [GPU memory](#gpu-memory). |
 | zram swap, zstd, 1.5x RAM | `files/swap.conf`, `files/zram-zeroos.conf` | Idle pages are compressed in RAM (typically 2.5-3x) instead of written to the SD card. Uses Raspberry Pi OS's own `rpi-swap`, so there is only one zram device. |
 | 512 MB SD swap file as zram writeback | `files/swap.conf` (`Mechanism=zram+file`) | Pages that stay idle get moved from zram to the card now and then, which frees RAM with very little card wear. It is also the last-resort safety net. |
 | `vm.swappiness=150`, `page-cluster=0`, `vfs_cache_pressure=80`, `min_free_kbytes=8192` | `files/90-zeroos-memory.conf` | Swap to zram early (it is RAM speed, faster than re-reading files from the card), read swap one page at a time (read-ahead only helps a disk), keep file and directory caches, keep a reserve for the display and Wi-Fi drivers. |
@@ -31,6 +31,24 @@ as they come in.
 | UI doesn't wait for the expansion 5 V | `files/zeroos-power-perms` | Used to hold the home screen up to 10 s more; udev and ZeroShell already pick it up whenever it appears. |
 | Removed: armhf, nexmon, plymouth, desktop packages | `stage-zeroos/01-run.sh` | Smaller image, fewer things starting. |
 | ZeroShell instead of a desktop | `shell/` | One small C++ process (LVGL) with a fixed 512 KB UI memory pool. |
+
+## GPU memory
+
+`gpu_mem=32` is enough for the LCD, HDMI and the camera, but not for the firmware's H.264
+decoder. At 32 MB the first hardware decode (Dock's video player, Jellyfin on the TV:
+`mpv --hwdec=v4l2m2m-copy`) hangs the firmware's media services (VCHIQ timeouts in `dmesg`), and
+the camera stops working until a reboot. 48 MB isn't enough either; 64 MB works (1080p at
+about 30 fps, measured on a Cardputer Zero).
+
+Only Dock plays video on a monitor, so the 32 MB extra is spent only there:
+
+- `/usr/lib/zeroos/gpu-mem sync` sets `gpu_mem=64` in `config.txt` while the Dock app
+  (`zeroos-app-dock`) is installed and `gpu_mem=32` once it's removed. An apt hook
+  (`/etc/apt/apt.conf.d/90zeroos-gpu-mem`) and the zeroos postinst run it; it takes effect at
+  the next boot. A value set by hand (anything but 32 or 64) is left alone.
+- Until then, and whenever the GPU has less than 64 MB, a udev rule makes the decoder
+  (`bcm2835-codec-decode`) root-only, so mpv and ffmpeg don't find it and decode on the CPU
+  instead. The encoder and the camera aren't affected.
 
 ## Started when needed
 

@@ -16,3 +16,7 @@ SUBSYSTEM=="graphics", KERNEL=="fb[0-9]*", ATTR{name}=="vc4drmfb", ACTION=="add"
 SUBSYSTEM=="graphics", KERNEL=="fb[0-9]*", ACTION=="add|remove", RUN+="/usr/lib/zeroos/m5-fb0-link"
 # Bluetooth on/off in Settings: rfkill (ZeroShell runs as pi, in netdev).
 KERNEL=="rfkill", SUBSYSTEM=="misc", GROUP="netdev", MODE="0664"
+# Hardware H.264 decoding needs gpu_mem=64; below that, the first decode hangs
+# the firmware's media services and the camera with them, until a reboot.
+# Then hide the decoder from apps (they decode on the CPU instead).
+SUBSYSTEM=="video4linux", ATTR{name}=="bcm2835-codec-decode", PROGRAM="/usr/lib/zeroos/gpu-mem check", RESULT=="low", GROUP="root", MODE="0600"
