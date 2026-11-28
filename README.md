@@ -33,6 +33,14 @@ builds on.
 - [The emulator's repository](https://github.com/hartj77-blip/emu-cardputer-os.4me-u)
 - [M5Stack's app store on ZeroOS: compatibility checklist](docs/M5-APPS.md)
 
+**New to ZeroOS? Watch the 6-minute video.** It goes from a blank microSD card to a working
+Cardputer Zero: downloading and checking the image, writing it with Raspberry Pi Imager, what the
+first boot looks like, the welcome tour, getting online, and everyday use. The on-screen parts are
+recorded in the [browser simulator](https://hartj77-blip.github.io/emu-cardputer-os.4me-u/), with
+every key press shown. The apps have [their own video](https://github.com/hartj77-blip/CardPuter-Apps.4ME-U#watch-the-apps-guide).
+
+[![Install and use ZeroOS: a 6-minute video](docs/video/install-and-use.jpg)](https://hartj77-blip.github.io/emu-cardputer-os.4me-u/videos/zeroos-install-and-use.mp4)
+
 | Repository | What's in it |
 | --- | --- |
 | This one | The OS: the home screen (ZeroShell), the three built-in apps, the hardware layer, the SD card image, OS updates |
@@ -98,7 +106,8 @@ the list of things still to confirm, and the [roadmap](docs/ROADMAP.md) has what
 
 ## Install
 
-You need a microSD card and a computer to write it from.
+You need a microSD card and a computer to write it from. Every step below is also in
+[the video](https://hartj77-blip.github.io/emu-cardputer-os.4me-u/videos/zeroos-install-and-use.mp4).
 
 1. Download [zeroos-cardputerzero-arm64.img.xz](https://github.com/hartj77-blip/CardPuter-OS.4ME-U/releases/latest/download/zeroos-cardputerzero-arm64.img.xz)
    from the [latest release](https://github.com/hartj77-blip/CardPuter-OS.4ME-U/releases/latest).
