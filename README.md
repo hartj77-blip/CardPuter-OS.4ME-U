@@ -33,13 +33,13 @@ builds on.
 - [The emulator's repository](https://github.com/hartj77-blip/emu-cardputer-os.4me-u)
 - [M5Stack's app store on ZeroOS: compatibility checklist](docs/M5-APPS.md)
 
-**New to ZeroOS? Watch the 6-minute video.** It goes from a blank microSD card to a working
+**New to ZeroOS? Watch the 7-minute video.** It goes from a blank microSD card to a working
 Cardputer Zero: downloading and checking the image, writing it with Raspberry Pi Imager, what the
 first boot looks like, the welcome tour, getting online, and everyday use. The on-screen parts are
 recorded in the [browser simulator](https://hartj77-blip.github.io/emu-cardputer-os.4me-u/), with
 every key press shown. The apps have [their own video](https://github.com/hartj77-blip/CardPuter-Apps.4ME-U#watch-the-apps-guide).
 
-[![Install and use ZeroOS: a 6-minute video](docs/video/install-and-use.jpg)](https://hartj77-blip.github.io/emu-cardputer-os.4me-u/videos/zeroos-install-and-use.mp4)
+[![Install and use ZeroOS: a 7-minute video](docs/video/install-and-use.jpg)](https://hartj77-blip.github.io/emu-cardputer-os.4me-u/videos/zeroos-install-and-use.mp4)
 
 | Repository | What's in it |
 | --- | --- |
@@ -59,6 +59,8 @@ every key press shown. The apps have [their own video](https://github.com/hartj7
 3. [Using it](#using-it)
    - [Find anything: just type](#find-anything-just-type)
    - [Open any app](#open-any-app)
+   - [Pick with numbers](#pick-with-numbers)
+   - [Shift, Fn and Sym: tap once, or lock](#shift-fn-and-sym-tap-once-or-lock)
    - [Quick settings](#quick-settings)
    - [The keys for any screen](#the-keys-for-any-screen)
    - [Go home, lock the screen](#go-home-lock-the-screen)
@@ -151,7 +153,7 @@ You need a microSD card and a computer to write it from. Every step below is als
    card's filesystem is grown to fill the card and Imager's settings are applied. Boot text is
    shown on the screen while it runs.
 5. The first screen is a short welcome tour of the keys: Enter turns the page, Esc goes back a
-   page (on the first page it asks whether to skip the tour). Its last page sets up Wi-Fi and the time zone. To
+   page (on the first page it asks whether to skip the tour). Its last page sets up Wi-Fi and the time zone, and opens Apps. To
    see it again later, type `tour` on the home screen.
 
 The image is built after each release is published, so for about 10 minutes after a new release
@@ -234,6 +236,31 @@ it on that key.
 
 ![Tab opens All apps; Fn + X moves down, typing cl filters to Clock, Enter opens it](docs/gifs/all-apps.gif)
 
+To pin an app, find it in All apps, press **Tab**, then **P**, then the number to put it on. The
+app that was there is unpinned, and **U** in the same menu unpins.
+
+![In All apps, Tab then P on Clock, then 4 pins it; back home, 4 opens Clock](docs/gifs/pin-an-app.gif)
+
+### Pick with numbers
+
+In any list, **1** to **9** open the row with that number, like a phone menu, unless you're typing
+in a text box. The numbers are shown at the left of each row. On the home screen, 1 to 7 are the
+pinned apps, so 7 then 3 is Settings, then Display.
+
+![7 opens Settings, 3 opens Display, Esc, 5 opens Battery & power, Esc, 2 opens Bluetooth](docs/gifs/number-keys.gif)
+
+### Shift, Fn and Sym: tap once, or lock
+
+The Cardputer has no keys to hold down comfortably, so **Shift**, **Fn** and **Sym** are sticky.
+Tap one and it applies to the next key only. Tap it twice and it stays on (its light blinks fast)
+until you tap it again. Holding it down works too. **Ctrl** applies to the next key only.
+
+![In Notes: Shift then H types H; Shift twice locks it, ZERO is typed in capitals; Shift again unlocks; Sym twice types symbols until Sym is tapped again](docs/gifs/sticky-keys.gif)
+
+Fn locked is handy for moving through lists: X, F, Z and C stay arrow keys until you tap Fn again.
+
+![In Settings, Fn twice locks it; X moves down four rows and F up one; Fn again unlocks; Enter opens Sound](docs/gifs/fn-lock.gif)
+
 ### Quick settings
 
 **Ctrl**, then **Space**, from anywhere: Wi-Fi, Bluetooth, volume, brightness, battery and the
@@ -243,14 +270,15 @@ clock. Move with Fn + Z and Fn + C, Enter switches the one in focus, Esc closes 
 
 ### The keys for any screen
 
-Press **0** (or Fn + H) on any screen to see its keys. Any key closes the list. **Tab** shows the
-screen's menu.
+Press **0** (or Fn + H) to see the keys for the screen you're on; any key closes the list. On a
+screen without a key bar along the bottom, 0 instead puts numbers on what 1 to 9 pick. **Tab**
+shows the screen's menu.
 
 ![In Settings, 0 shows the keys for that screen](docs/gifs/keys-help.gif)
 
 ### Go home, lock the screen
 
-**Hold Esc** for a second to go home from anywhere (in the Terminal, Ctrl + Q). **Hold Tab** to
+**Hold Esc** for just over half a second to go home from anywhere (in the Terminal, Ctrl + Q). **Hold Tab** to
 lock: the screen goes off. The next key shows the lock screen with the time and what's playing,
 and Tab unlocks.
 
@@ -336,9 +364,9 @@ keyboard the arrows are Fn + F, Z, X and C.
 | Key | What it does |
 | --- | --- |
 | Esc | Back. Hold it to go to the home screen from anywhere but the Terminal (Ctrl+Q leaves that) |
-| Ctrl + Space | Taskbar panel: Wi-Fi, Bluetooth, volume, brightness, battery |
+| Ctrl + Space | Taskbar panel: Wi-Fi, Bluetooth, volume, brightness, battery, clock, and a Settings tile. 1 to 7 pick a tile |
 | 1 to 9 | Pick an item. In a list, the 1st to 9th row, like a phone menu (when you're not typing) |
-| 0 | Show the keys for the current screen |
+| 0 | Show the keys for the current screen (on a screen without a key bar: numbers on what 1 to 9 pick) |
 | Tab | Menu of everything you can do on the current screen (on screens using the new layout) |
 | Ctrl + a letter | Run the menu item with that letter without opening the menu |
 | Fn + J (PRSC) | Screenshot of the screen, saved as a PNG in `~/Pictures/Screenshots` |
@@ -357,7 +385,7 @@ On the home screen:
 | Tab | Open All apps (every app, A to Z). There, Tab on an app, P, then 1 to 7 pins it on that key |
 
 Ctrl, Shift, Fn and Sym are sticky: tap one and then press the next key. Apps show their own keys
-on screen. For example, in Media Space pauses and M skips to the next track, and in IR Remote L learns a button from
+on screen. For example, in Media Space pauses and Right skips to the next track, and in IR Remote L learns a button from
 another remote. The full list is in [Keys](docs/KEYS.md), and the reasoning behind the layout is
 in [UX](docs/UX.md).
 
@@ -372,8 +400,8 @@ sleep mode, so ZeroOS is set up for that:
 - On battery the screen dims after 30 seconds and turns off after a minute. Turn the device face
   down to switch the screen off, pick it up to switch it back on. The first key press after the
   screen goes off only wakes it; it isn't passed to the app.
-- At 15% battery the power saving profile turns on by itself. At 3% the device shuts down cleanly
-  so nothing is lost.
+- At 15% battery the power saving profile turns on by itself. At 3% it warns "Battery empty:
+  shutting down in 15 s. Plug in to stay on." and then shuts down cleanly, so nothing is lost.
 - Unused memory is compressed (zram), so bigger apps still fit. If memory does run out, the
   biggest app is closed instead of the whole device locking up. The home screen, SSH, networking
   and audio are never the ones closed.
@@ -400,7 +428,7 @@ Settings, and typing `wifi`, `bluetooth` or `battery` on the home screen opens S
 | App | What it does |
 | --- | --- |
 | Apps | Browse, install, update and remove apps ([guide](docs/APPS.md)) |
-| Settings | Wi-Fi (find and join networks), Bluetooth (pair and connect devices), brightness, volume, battery (time left, power draw, power profile, power saving), date and time (set automatically or by hand, time zone), running programs, restart, shut down |
+| Settings | Wi-Fi (find and join networks), Bluetooth (pair and connect devices), display (brightness, when the screen dims and turns off, wake on pickup, word suggestions), sound, battery (time left, power draw, power profile, power saving), date and time (set automatically or by hand, time zone), Remote & sync (Tailscale and Syncthing), running programs, restart and shut down, about this device |
 | Update | Install a newer ZeroOS over the network ([guide](docs/UPDATE.md)) |
 
 ### Installable
@@ -422,7 +450,7 @@ separate package with its own version, so updating one app never touches another
 | Jellyfin | Music, movies and shows from your Jellyfin server ([guide](docs/JELLYFIN.md)) |
 | Recorder | Voice notes: record, play back, rename, delete |
 | Camera | Photos, a gallery, and a QR reader that can join Wi-Fi. Needs a model with a camera ([guide](docs/CAMERA.md)) |
-| IR Remote | Universal remote with about 2,000 TVs, projectors, AC units and more, and it can learn from your own remotes ([guide](docs/IR.md)) |
+| IR Remote | Universal remote with about 4,500 remotes for TVs, projectors, AC units and more, and it can learn from your own remotes ([guide](docs/IR.md)) |
 | Dock | Full desktop on an HDMI monitor: browser, video player, terminal, file manager ([guide](docs/DOCK.md)) |
 | Desktop | Remote desktop to a PC or Mac (RDP or VNC), on the small screen or a monitor |
 | Remote | Tailscale: reach your other devices, SSH, file sharing ([guide](docs/REMOTE.md)) |
@@ -434,14 +462,17 @@ separate package with its own version, so updating one app never touches another
 | AI | Chat with Claude, ChatGPT, Gemini, OpenRouter, Groq, Mistral or a local Ollama server, using your own API key ([guide](docs/AI.md)) |
 | Dev Tools | Code editor and runner, REPL, Git, and a serial monitor for Arduino and ESP32 boards ([guide](docs/DEV.md)) |
 | Libretro | NES, Game Boy and GBA, plus SNES, Mega Drive, PlayStation and more with libretro cores. Bring your own games ([guide](docs/GAMES.md)) |
-| GPS | Position, saved places and track recording. Needs a GPS module ([guide](docs/EXPANSION.md)) |
+| Maps | Offline map (New Jersey for now) with spoken turn-by-turn directions, plus your position, saved places and GPX tracks (it replaced the GPS app). Needs a GPS module ([guide](docs/EXPANSION.md)) |
+| Browser | The web on the small screen: pages, pictures, forms, search and bookmarks |
+| Bjorn | Network reconnaissance that runs in the background, with a web dashboard on port 8000 |
+| Ragnar | A Bjorn-family network reconnaissance service, with a web dashboard on port 8000 |
 | Mesh | Meshtastic text messages over LoRa. Needs the Cap LoRa-1262 ([guide](docs/EXPANSION.md)) |
 | Grove | Drive a NeoPixel LED strip from the Grove port |
 | RF Tools | Spectrum, scanner, weather sensors, aircraft, APRS, FT8 and more. Needs an RTL-SDR dongle |
 
 Apps that need extra software bring it with them and take it away again when removed: Remote
-installs Tailscale, Sync installs Syncthing, Camera installs libcamera, Mesh installs
-meshtasticd, GPS installs gpsd. None of that is on the base image.
+installs Tailscale, Sync installs Syncthing, Camera installs rpicam-apps-lite and M5Stack's CameraApp, Mesh installs
+meshtasticd, Maps installs gpsd and Navit. None of that is on the base image.
 
 Every app above can be tried without a Cardputer in the
 [browser emulator](https://hartj77-blip.github.io/emu-cardputer-os.4me-u/) ([its repository](https://github.com/hartj77-blip/emu-cardputer-os.4me-u)).
@@ -587,8 +618,8 @@ on a PC, in a browser and in CI, with simulated hardware behind them.
 5. ZeroShell starts as uid 1000, not root, on `tty1`. It puts the console into graphics mode with
    the keyboard off, so the console never draws over the UI and keys never pile up in a login
    prompt behind it. It looks for the LCD's framebuffer (`/dev/fb_lcd`, which is `fb0`, or `fb1`
-   if an HDMI monitor was connected at boot), waits up to 10 seconds for it, and exits with the
-   reason in the journal if it never appears. systemd restarts it a second later.
+   if an HDMI monitor was connected at boot), waits up to 10 seconds for it, then tries the likeliest
+   framebuffer, and exits with the reason in the journal if that can't be used. systemd restarts it a second later.
 6. It sets the CPU governor for the saved power profile, opens every keyboard it finds, loads the
    installed app modules and draws the home screen.
 
@@ -799,7 +830,7 @@ every 2.5 seconds.
 
 Some waits on the UI thread are slow on purpose, not stuck: pairing a Bluetooth device runs
 `bluetoothctl --timeout 25 pair`, and a Jellyfin request may take up to 8 seconds. The functions
-that run a command and wait for it (`run()` in `shell/src/hal/linux_hal.cpp` and
+that run a command and wait for it (`run_command()` in `shell/src/platform/shell_cmd.cpp` and
 `shell/src/ui/store.cpp`, `capture()` in `shell/src/apps/kit/run.cpp`, `http()` in
 `shell/src/hal/jellyfin.cpp`) create a `WatchdogGrace` for as long as they run. It tells systemd
 to raise the limit to 90 seconds (`WATCHDOG_USEC=90000000`, which systemd accepts while the
@@ -918,13 +949,13 @@ app build. An example:
 ```
 app=media
 name=Media
-summary=Music player, music and video from a Jellyfin server, voice notes
-version=1.4.0-abi4
+summary=Classic MP3 player with a file explorer, pixel-art skins and Winamp skins: music from the SD card, USB drives and servers
+version=3.5.0-abi4
 abi=4
-file=zeroos-app-media_1.4.0-abi4_arm64.deb
+file=zeroos-app-media_3.5.0-abi4_arm64.deb
 sha256=<64 hex characters>
 size=<bytes>
-needs=sox
+needs=mpv
 ```
 
 The index is never run or sourced. `zeroos-apps` parses it with awk and drops any block that
@@ -1215,7 +1246,15 @@ The unit tests (`shell/tests/`) cover key translation, IR code encoding and Flip
 the Jellyfin client, the AI app's requests and replies (no network), the parser for M5Stack
 launcher entries, finding the LCD's DRM card and swapping two cards for an M5Stack app
 (`shell/tests/lcd_drm_test.cpp`), and word suggestions (which word is being typed, what is offered, what is
-learned, saved and forgotten: `shell/tests/suggest_test.cpp`). `image/tests/update-test.sh` builds a real update package and drives
+learned, saved and forgotten: `shell/tests/suggest_test.cpp`). They also cover what Home search and
+list filters find and in which order (`search_match_test.cpp`), finding Wi-Fi adapters in a made-up
+`/sys` (`wifi_adapters_test.cpp`), reading a phone's Bluetooth music player (`bt_player_test.cpp`),
+the flags given to `tailscale up` (`tailscale_up_test.cpp`), Settings > Running programs
+(`proc_test.cpp`), and starting and stopping services only while they're needed
+(`demand_test.cpp`). With the device build, `shell/tests/device/demand_test.py` checks that the
+status bar starts no programs, and `handoff_test.py` that home is drawn again after an M5Stack app
+closes. `shell/tests/games/testcore.c` is a test-pattern libretro core, so Libretro can be opened
+and screenshotted in CI. `image/tests/update-test.sh` builds a real update package and drives
 `zeroos-update` against a folder standing in for the server, with stand-ins for `dpkg -i` and
 `systemctl`: finding an update, refusing a bad checksum or a malformed manifest, installing,
 rolling back by hand and rolling back a version that keeps crashing. `image/tests/apps-test.sh`
@@ -1321,6 +1360,7 @@ and release with its timing, which opens the simulator and plays them back.
 ```
 zeroshell                 run (SDL window on a PC, the LCD on the device)
 zeroshell --mock          device build with simulated hardware
+zeroshell --real-hal      sim or headless build with the real hardware layer
 zeroshell --zoom N        simulator window scale (default 3)
 zeroshell --script S      headless build: run a list of key presses and save screenshots
 zeroshell --app-abi       print the app level
@@ -1328,8 +1368,9 @@ zeroshell --version       print the version and backend
 ```
 
 A headless script is a comma-separated list of steps: `right`, `left`, `up`, `down`, `enter`,
-`esc`, `bksp`, `type:<text>`, `key:<char>`, `open:<app-id>`, `home`, `wait:<ms>`, `live:<ms>`
-and `shot:<file.ppm>`. For example:
+`esc`, `bksp`, `tab`, `prtsc`, `help`, `ctrl:<letter>` (or `ctrl:space`), `hold:<ms>` (hold the
+next key that long), `type:<text>`, `key:<char>`, `open:<app-id>`, `home`, `hdmi:<0|1>`,
+`pose:<n>`, `wait:<ms>`, `live:<ms>` and `shot:<file.ppm>`. For example:
 
 ```sh
 cmake -S shell -B build/headless -DZS_BACKEND=headless && cmake --build build/headless -j
@@ -1348,6 +1389,9 @@ cmake -S shell -B build/headless -DZS_BACKEND=headless && cmake --build build/he
 | `NOTIFY_SOCKET`, `WATCHDOG_USEC` | Set by systemd, not by hand: where and how often to send the watchdog ping |
 | `ZS_GAMES_DIR`, `ZS_GAMES_CORES` | Where the Libretro app looks for games and libretro cores |
 | `ZEROOS_IR_DB` | Use another IR code database |
+| `ZS_WELCOME=0` | Don't open the welcome tour on a first start (the tests) |
+| `ZS_MOCK_USB_WIFI=1` | With simulated hardware, plug in a pretend USB Wi-Fi adapter |
+| `ZS_SYSROOT`, `ZS_DEMAND`, `ZS_DEMAND_GRACE` | For the tests of services started only while needed: a folder standing in for `/`, force that behaviour on (1) or off (0), and how many seconds a service is kept after the last use |
 
 ### Build for the device
 
@@ -1366,7 +1410,7 @@ image/package.sh build/device/zeroshell build/update
 ```
 
 Build the app packages and the SD card image. The image needs
-[Docker](https://docs.docker.com/get-docker/) and about 20 GB of disk, and takes 1 to 2 hours on
+[Docker](https://docs.docker.com/get-docker/) and about 20 GB of disk, and takes 1.5 to 3 hours on
 an x86 PC (about 10 minutes on an arm64 machine with `PIGEN_NATIVE=1`):
 
 ```sh
