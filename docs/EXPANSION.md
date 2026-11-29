@@ -14,7 +14,9 @@ Power the Cardputer off before plugging in a module; the ports aren't hot-swap.
 
 ## GPS
 
-Open **GPS**. It turns on the expansion port's 5 V, waits for satellites
+Open **Maps** (it replaced the GPS app) and press **P** for its GPS screen
+([Maps guide](https://github.com/hartj77-blip/CardPuter-Apps.4ME-U/blob/main/apps/maps/README.md)).
+It turns on the expansion port's 5 V, waits for satellites
 (about 30 s outdoors the first time; longer indoors) and shows:
 
 - latitude and longitude, altitude, speed, heading, accuracy
@@ -30,7 +32,7 @@ track is recording.
 the length so far and the time, and the top bar shows an arrow while a track
 records.
 
-- It keeps recording with the GPS app closed and with the screen off, so
+- It keeps recording with Maps closed and with the screen off, so
   the Cardputer can sit in a pocket.
 - Tracks are GPX files in `~/Documents/Tracks` (`track-<date>-<time>.gpx`),
   which Sync copies to your PC. Most map programs and sites open GPX.
@@ -95,7 +97,7 @@ uses its own battery: leave it off when you don't need it **(measure)**.
 | Grove | UART on G14/G15 by default (G4 low), or I2C1 (G4 high). Same UART as EXT. |
 | 5 V | An LED-class supply under `/sys/class/leds/` (`ext_5v_out` on M5's image). ZeroShell switches every `*5v*` one; `power-perms` lets it. |
 | `config.txt`, `cmdline.txt` | `enable_uart=1`; no serial console on the UART, so it's free for GPS. |
-| `gpsd` | Reads `/dev/serial0` at 115200 (and USB GPS dongles). Socket-activated: it starts when the GPS app connects and stops reading the receiver when they stop watching. Config: `/etc/default/gpsd`. |
+| `gpsd` | Reads `/dev/serial0` at 115200 (and USB GPS dongles). Socket-activated: it starts when Maps connects and stops reading the receiver when they stop watching. Config: `/etc/default/gpsd`. |
 | `meshtasticd` | Meshtastic's Linux daemon, from Meshtastic's Debian repository (beta channel), installed with the Mesh app ([APPS.md](APPS.md)); the repository's key is checked against `MESHTASTIC_KEY_FPR` in `image/build.sh`. The repository keeps only its newest build, so that is what you get; to stay on one, `sudo apt-mark hold meshtasticd`. Off at boot; the Mesh app starts it (polkit allows `pi` exactly this unit). Radio config: `/etc/meshtasticd/config.d/zeroos-cap-lora-1262.yaml` (SX1262 on `spidev0.1` at 1 MHz, RESET 26, BUSY 22, IRQ 23, DIO2 as RF switch, 3.0 V TCXO on DIO3), as in Meshtastic's own `lora-cardputer-zero.yaml`. Before every start, `/usr/lib/zeroos/mesh-cap-power` (run as root by the unit) turns on the expansion 5 V and drives P0 of the cap's IO expander (PI4IOE5V6408, I2C 0x43 on `/dev/i2c-1`) high: that is the antenna switch, and the expander forgets it whenever the 5 V goes off. Before Mesh 1.0.2 the TCXO was set to 1.8 V and the antenna switch was never set, so the radio couldn't work. It doesn't use the GPS (it can't read gpsd, and a second reader on the UART would garble gpsd's). It serves the web client on port 9443 and the app API on TCP 4403. Before every start, `/usr/lib/zeroos/mesh-firewall close` adds an nftables table (`inet zeroos_mesh`) that drops those two ports unless they arrive on `lo` or `tailscale0`; `zeroos-mesh-lan.service` (Mesh's **Allow phones**, allowed to `pi` by polkit) empties it, and stopping the mesh removes it. |
 | Chat in ZeroShell | A small client for that API (`hal/meshtastic.cpp`, hand-written protobuf, no library): asks for the node list, reads text messages, sends to the primary channel. |
 
