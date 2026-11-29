@@ -433,8 +433,8 @@ void Shell::tick_cb(lv_timer_t* t) {
                 s->go_home();
             } else if (!s->handoff_camera_) {
                 platform_console_handoff(false);
-                // The Terminal app has nothing to show on the device: go home.
-                if (s->app_id_ == "terminal") s->go_home();
+                // Back where it was opened from (Code, REPL, Remote), or home.
+                if (s->app_id_ == "terminal") s->go_back();
             }
             s->handoff_ = s->handoff_camera_ = s->handoff_external_ = false;
             s->external_esc_since_ = 0;

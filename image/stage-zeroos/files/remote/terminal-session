@@ -25,8 +25,14 @@ if ! command -v tmux >/dev/null 2>&1; then
 fi
 set --
 if [ -n "$cmd" ]; then
-    # Keep the window open after ssh ends, so errors stay readable.
-    set -- -n "${cmd##* }" "$cmd; echo; printf 'Press Enter to close'; read _"
+    # Keep the window open after it ends, so errors stay readable; then go
+    # back to ZeroShell (the app that ran it), not to another tmux window.
+    # Named after the program ("ssh desktop": desktop, "micro main.py":
+    # main.py, "bc -lq": bc): its last word, unless that's an option.
+    run=${cmd##*&& }
+    name=${run##* }
+    case "$name" in -*) name=${run%% *} ;; esac
+    set -- -n "$name" "$cmd; echo; printf 'Press Enter to close'; read _; tmux detach-client 2>/dev/null"
 fi
 if tmux -f "$conf" has-session -t main 2>/dev/null; then
     [ $# -gt 0 ] && tmux -f "$conf" new-window -t main "$@"
