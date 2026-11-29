@@ -21,7 +21,7 @@ Sources: [M5 CardputerZero docs](https://docs.m5stack.com/en/CardputerZero), M5'
 | Wi-Fi / BT | BCM43439 2.4 GHz (plus any USB Wi-Fi adapter, see below) | NetworkManager, BlueZ | Settings (Wi-Fi, Bluetooth), Bluetooth audio in the Car app |
 | Ethernet | SR9900A (USB) | `eth0` | Status, System app |
 | USB | GL852G hub, USB-A, 2x USB-C, Host/Slave switch (Slave: right USB-C is a device port) | `dwc2`, configfs gadgets | USB stick mode in the Car app, see CAR.md |
-| Camera* | IMX219 8 MP, CSI | libcamera (RPi fork) | Camera app (M5's CameraApp, started by ZeroShell; QR codes read by ZeroShell through `rpicam-vid`), see CAMERA.md |
+| Camera* | IMX219 8 MP, CSI | libcamera (RPi fork) | DigiCam (ZeroShell's own: live view through `rpicam-vid`, photos through `rpicam-still`), see CAMERA.md |
 | Video | HDMI 1080p30, H.264 enc/dec | vc4 (a DRM card of its own: card0 on M5's image, card1 on ZeroOS, where the LCD's driver starts first and is card0; fb0 only with a monitor connected), V4L2 M2M | Dock mode (labwc on the HDMI card only; mpv hardware H.264), see DOCK.md |
 | Storage | microSD | | Root filesystem |
 | Expansion | Grove HY2.0 (I2C/UART), 14-pin EXT bus | i2c-dev, spidev, UART | Maps (gpsd), Mesh app (meshtasticd, Cap LoRa-1262); see EXPANSION.md |
