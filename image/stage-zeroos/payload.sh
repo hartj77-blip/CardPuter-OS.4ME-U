@@ -16,6 +16,7 @@ install -d "$D/usr/bin" "$D/usr/lib/zeroos" "$D/etc/zeroos/dock" "$D/etc/systemd
 
 install -m 0755 "$BIN"                         "$D/usr/bin/zeroshell"
 echo "ZeroOS $VERSION (built $(date -u +%Y-%m-%d))" > "$D/etc/zeroos-release"
+install -m 0644 "$F/whats-new"                 "$D/usr/lib/zeroos/whats-new"   # ZeroShell's "What's new"
 install -m 0644 "$F/zeroshell.service"         "$D/etc/systemd/system/zeroshell.service"
 install -m 0644 "$F/90-zeroos.rules"           "$D/etc/polkit-1/rules.d/90-zeroos.rules"
 install -m 0644 "$F/90-zeroos.udev"            "$D/etc/udev/rules.d/90-zeroos.rules"

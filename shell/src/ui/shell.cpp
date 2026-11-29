@@ -23,6 +23,7 @@
 #include "ui/tracker.h"
 #include "ui/wallpaper.h"
 #include "ui/welcome.h"
+#include "ui/whats_new.h"
 
 // lv_theme_t is opaque in the public API; a child theme needs its size.
 #include "src/themes/lv_theme_private.h"
@@ -246,7 +247,13 @@ void Shell::start(lv_indev_t* keypad, bool tour) {
     power().start();
     go_home();
     // A new owner: the welcome tour first, instead of Home (Esc skips it).
-    if (tour && welcome_due()) pending_ = kWelcomeId;
+    // After an update: what changed, once (ui/whats_new.h).
+    if (tour && welcome_due()) {
+        pending_ = kWelcomeId;
+        whats_new_seen();   // everything is new to them; the tour says it
+    } else if (tour && whats_new_due()) {
+        pending_ = kWhatsNewId;
+    }
     apply_pending();
     tick_timer_ = lv_timer_create(tick_cb, 100, this);
     update_statusbar();
@@ -630,6 +637,13 @@ void Shell::apply_pending() {
         app_id_ = id;
         app_open_arg_ = app_arg_;
         switch_to(make_welcome(), "Welcome");
+        app_arg_.clear();
+        return;
+    }
+    if (id == kWhatsNewId) {  // not an app either
+        app_id_ = id;
+        app_open_arg_.clear();
+        switch_to(make_whats_new(), "What's new");
         app_arg_.clear();
         return;
     }

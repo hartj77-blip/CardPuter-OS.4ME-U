@@ -1504,6 +1504,12 @@ the latest. See [Publishing an update](docs/UPDATE.md#publishing-an-update).
 Version numbers stay on 0.9.x until the owner decides it is time for 1.0: every release, whether
 it brings features or only fixes, is a patch bump (0.9.1, 0.9.2, ...), never 0.10.
 
+Before a release is cut, its notes go at the top of
+[`image/stage-zeroos/files/whats-new`](image/stage-zeroos/files/whats-new): the version, then
+two to five short lines on what someone using the device will notice. After updating, ZeroShell
+shows them once ("What's new"; type "what's new" on Home to see them again), so leave out docs
+and anything nobody sees. A release with nothing to tell (only fixes nobody saw) needs no entry.
+
 When a release is cut, this README is updated with it: the "newest release is x.y.z" line in
 [Status](#status-what-is-tested-and-what-isnt), and anything else that names the newest release.
 Lines that say what changed "up to" or "after" an older version are history and stay as they are.

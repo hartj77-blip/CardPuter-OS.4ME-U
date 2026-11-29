@@ -1,0 +1,20 @@
+# What's new in ZeroOS, in a few short lines a release, newest first.
+# ZeroShell shows the new versions' notes once, on the first start after an
+# update (shell/src/ui/whats_new.cpp); "what's new" in the home search shows
+# them again. Installed as /usr/lib/zeroos/whats-new.
+#
+# Before every release, add the new version at the top: a line with only the
+# version, then one "- " line a change, written for someone using the device
+# (what they will notice, not how it was done). Two to five lines; leave out
+# docs and anything nobody sees. shell/tests/whats_new_test.cpp checks it.
+
+0.9.9
+- After an update, this screen says what changed. Type "what's new" on Home to see it again.
+
+0.9.8
+- Terminal: after a command an app ran, you are back in that app, not at a prompt or Home.
+- The camera app is DigiCam now, a 2000s point-and-shoot. Update it in Apps.
+
+0.9.7
+- The camera app can't freeze the screen when it closes any more.
+- With Dock, the GPU gets more memory, so videos play; without enough, they aren't offered.
