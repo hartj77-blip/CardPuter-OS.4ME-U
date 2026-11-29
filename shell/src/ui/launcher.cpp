@@ -30,6 +30,7 @@
 #include "ui/suggest_bar.h"
 #include "ui/theme.h"
 #include "ui/welcome.h"
+#include "ui/whats_new.h"
 
 namespace zs {
 
@@ -291,6 +292,11 @@ std::vector<Result> search(const std::string& q) {
     // The welcome tour (ui/welcome.h): how to get around, again.
     if (int sc = search_score("Welcome tour", "tour help keys keyboard guide tutorial intro how", q)) {
         out.push_back({LV_SYMBOL_KEYBOARD, "Welcome tour", "Setting", [] { shell_open_app(kWelcomeId); }});
+        out.back().score = sc;
+    }
+    // What changed in the last update (ui/whats_new.h), again.
+    if (int sc = search_score("What's new", "whats new changes changelog update release notes", q)) {
+        out.push_back({LV_SYMBOL_REFRESH, "What's new", "Setting", [] { shell_open_app(kWhatsNewId); }});
         out.back().score = sc;
     }
     // Best match first; equally good ones as docs/UX.md groups them: apps,

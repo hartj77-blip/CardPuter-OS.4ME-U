@@ -153,5 +153,9 @@ STEPS+=",enter,shot:54-welcome-menus.ppm,enter,shot:55-welcome-panel.ppm"
 STEPS+=",enter,shot:56-welcome-typing.ppm,enter,shot:57-welcome-lock.ppm"
 STEPS+=",enter,shot:58-welcome-done.ppm,esc,esc,esc,esc,esc,esc,esc,esc"
 STEPS+=",esc,wait:200,shot:59-welcome-skip.ppm,esc"
+# What's new (ui/whats_new.h): the notes of 0.9.8 from the file that ships,
+# as someone who never saw the screen before sees them after updating.
+export ZS_WHATS_NEW_FILE="$ROOT/image/stage-zeroos/files/whats-new" ZS_WHATS_NEW_VERSION=0.9.8
+STEPS+=",open:whats-new,wait:200,shot:60-whats-new.ppm,esc"
 (cd "$OUT" && HOME="$DEMO" TZ=UTC "$BIN" --script "$STEPS")
 python3 "$HERE/ppm2png.py" "$OUT"

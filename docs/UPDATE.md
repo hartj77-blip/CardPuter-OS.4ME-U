@@ -126,6 +126,17 @@ Builds between releases get versions such as `0.2.0+3.gabc1234` (three commits
 after v0.2.0), which count as newer than 0.2.0 and older than 0.2.1
 (`image/version.sh`).
 
+
+### What's new
+
+After an update, the first time ZeroShell starts it shows the notes of the new version (and of
+any versions skipped, up to three) instead of Home, once. Enter or Esc goes on to Home, and
+"what's new" in the home search shows them again. The notes are
+[`image/stage-zeroos/files/whats-new`](../image/stage-zeroos/files/whats-new), installed as
+`/usr/lib/zeroos/whats-new`: write the new version's lines at the top of it before running
+the Release workflow. Someone on a version from before this screen sees only the new
+version's notes; a new owner sees the welcome tour instead.
+
 ## How it works
 
 | Part | Job |
