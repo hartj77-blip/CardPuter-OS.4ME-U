@@ -462,7 +462,7 @@ separate package with its own version, so updating one app never touches another
 | AI | Chat with Claude, ChatGPT, Gemini, OpenRouter, Groq, Mistral or a local Ollama server, using your own API key ([guide](docs/AI.md)) |
 | Dev Tools | Code editor and runner, REPL, Git, and a serial monitor for Arduino and ESP32 boards ([guide](docs/DEV.md)) |
 | Libretro | NES, Game Boy and GBA, plus SNES, Mega Drive, PlayStation and more with libretro cores. Bring your own games ([guide](docs/GAMES.md)) |
-| Maps | Offline map (New Jersey for now) with spoken turn-by-turn directions, plus your position, saved places and GPX tracks (it replaced the GPS app). Needs a GPS module ([guide](docs/EXPANSION.md)) |
+| Maps | Offline map of New York, New Jersey and Connecticut with spoken turn-by-turn directions, plus your position, saved places and GPX tracks (it replaced the GPS app). Needs a GPS module ([guide](docs/EXPANSION.md)) |
 | Browser | The web on the small screen: pages, pictures, forms, search and bookmarks |
 | Bjorn | Network reconnaissance that runs in the background, with a web dashboard on port 8000 |
 | Ragnar | A Bjorn-family network reconnaissance service, with a web dashboard on port 8000 |
