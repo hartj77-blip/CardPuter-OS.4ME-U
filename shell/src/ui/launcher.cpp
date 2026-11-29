@@ -160,7 +160,7 @@ const std::map<std::string, const char*> kAppWords = {
     {"remote", "tailscale vnc pc control"},
     {"games", "games play emulator retro nes gameboy"},
     {"ai", "chat claude assistant"},
-    {"gps", "location map track"},
+    {"maps", "location map track gps navigation directions"},
     {"mesh", "meshtastic lora radio message"},
     {"tether", "hotspot phone usb internet share"},
     {"dock", "desk monitor hdmi"},

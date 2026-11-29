@@ -52,7 +52,7 @@ ln -sf /dev/null "$D/etc/systemd/system/getty@tty3.service"
 install -m 0755 "$F/remote/terminal-session"   "$D/usr/lib/zeroos/terminal-session"
 install -m 0755 "$F/remote/console-on-lcd"     "$D/usr/lib/zeroos/console-on-lcd"
 install -m 0644 "$F/remote/tmux.conf"          "$D/etc/zeroos/tmux.conf"
-# Everything else (Remote, Sync, Car, GPS, Mesh, Tether...) is an installable
+# Everything else (Remote, Sync, Car, Maps, Mesh, Tether...) is an installable
 # app now, with its own files: image/apps/<id>.pkg (docs/APPS.md).
 # The Apps app: zeroos-apps installs and removes them.
 install -m 0755 "$F/apps/zeroos-apps"          "$D/usr/bin/zeroos-apps"
@@ -160,6 +160,5 @@ done
 # Overrides: settings files that belong to another Debian package, so ours
 # can't ship them in place. The package's postinst copies this tree over /.
 #   earlyoom: what to kill first when memory runs out (docs/PERFORMANCE.md)
-# (The GPS app carries its own: image/apps/gps.pkg.)
 O="$D/usr/share/zeroos/overrides"
 install -D -m 0644 "$F/earlyoom"               "$O/etc/default/earlyoom"

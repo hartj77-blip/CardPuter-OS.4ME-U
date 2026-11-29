@@ -56,7 +56,7 @@ off the car while the sound goes through the aux lead (a ground loop).
   accept it.
 
 One USB mode is on at a time, and all of them carry on with Car closed, so
-GPS or Maps can be on the screen meanwhile. The switch must be on Slave, so
+Maps can be on the screen meanwhile. The switch must be on Slave, so
 a USB GPS dongle is off; a GPS on the expansion or Grove port works.
 [Car's guide](https://github.com/hartj77-blip/CardPuter-Apps.4ME-U/blob/main/apps/car/README.md#one-cable-music-and-power)
 has the steps and how they work.

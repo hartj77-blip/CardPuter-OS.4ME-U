@@ -98,7 +98,7 @@ every key press shown. The apps have [their own video](https://github.com/hartj7
 
 ## Status: what is tested and what isn't
 
-ZeroOS is young. The first commit was on 13 November 2026 and the newest release is 0.9.7. It is
+ZeroOS is young. The first commit was on 13 November 2026 and the newest release is 0.9.8. It is
 being written faster than it can be tried on hardware, so this section says plainly where things
 stand.
 
@@ -1419,7 +1419,7 @@ image/build.sh build/device/zeroshell
 ```
 
 `image/build.sh` reads `WIFI_COUNTRY` (default `US`), `FIRST_USER_PASS` (default `raspberry`)
-and `ZEROOS_APPS` (apps to put on the image, for example `"notes media gps"`).
+and `ZEROOS_APPS` (apps to put on the image, for example `"notes media compass"`).
 
 No Linux machine? Run the
 [Build image](https://github.com/hartj77-blip/CardPuter-OS.4ME-U/actions/workflows/image.yml)
