@@ -464,7 +464,7 @@ separate package with its own version, so updating one app never touches another
 | Dev Tools | Code editor and runner, REPL, Git, and a serial monitor for Arduino and ESP32 boards ([guide](docs/DEV.md)) |
 | Libretro | NES, Game Boy and GBA, plus SNES, Mega Drive, PlayStation and more with libretro cores. Bring your own games ([guide](docs/GAMES.md)) |
 | Maps | Offline map of New York, New Jersey and Connecticut with spoken turn-by-turn directions, plus your position, saved places and GPX tracks (it replaced the GPS app). Needs a GPS module ([guide](docs/EXPANSION.md)) |
-| Browser | The web on the small screen: pages, pictures, forms, search and bookmarks |
+| Browser | The web on the small screen: pages, pictures, forms, tabs, downloads, search and bookmarks; with Chromium installed, a full view for sites that need JavaScript |
 | Bjorn | Network reconnaissance that runs in the background, with a web dashboard on port 8000 |
 | Ragnar | A Bjorn-family network reconnaissance service, with a web dashboard on port 8000 |
 | Mesh | Meshtastic text messages over LoRa. Needs the Cap LoRa-1262 ([guide](docs/EXPANSION.md)) |
