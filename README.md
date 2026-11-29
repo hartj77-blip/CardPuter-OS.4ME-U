@@ -183,7 +183,7 @@ Other ways to get online:
 - Before the first boot: in Raspberry Pi Imager, fill in your Wi-Fi name and password in its
   settings before writing the card. ZeroOS picks them up on first boot.
 - Through your phone: use the [Tether](docs/TETHER.md) app (Wi-Fi hotspot, USB or Bluetooth).
-- With a QR code: scan a Wi-Fi QR code with the [Camera](docs/CAMERA.md) app.
+- With a QR code: scan a Wi-Fi QR code with the [DigiCam](docs/CAMERA.md) camera app (its QR mode).
 - With a cable: the Cardputer Zero has an Ethernet port. Plug it in and it is used.
 - With a USB Wi-Fi adapter: plug it into the USB-A port. **Settings > Wi-Fi > Adapter** chooses
   between it and the built-in Wi-Fi ([details](docs/HARDWARE.md#usb-wi-fi-adapters)).
@@ -449,7 +449,7 @@ separate package with its own version, so updating one app never touches another
 | Media | Music from the SD card, USB drives and server shares, in a classic MP3-player look, with other looks to switch to (T) |
 | Jellyfin | Music, movies and shows from your Jellyfin server ([guide](docs/JELLYFIN.md)) |
 | Recorder | Voice notes: record, play back, rename, delete |
-| Camera | Photos, a gallery, and a QR reader that can join Wi-Fi. Needs a model with a camera ([guide](docs/CAMERA.md)) |
+| DigiCam | The camera, as a 2000s point-and-shoot: photos up to 8 MP with scene modes, colour effects, self-timer and date stamp, movies with sound, playback, and a QR reader that can join Wi-Fi. Needs a model with a camera ([guide](docs/CAMERA.md)) |
 | IR Remote | Universal remote with about 4,500 remotes for TVs, projectors, AC units and more, and it can learn from your own remotes ([guide](docs/IR.md)) |
 | Dock | Full desktop on an HDMI monitor: browser, video player, terminal, file manager ([guide](docs/DOCK.md)) |
 | Desktop | Remote desktop to a PC or Mac (RDP or VNC), on the small screen or a monitor |
@@ -471,7 +471,7 @@ separate package with its own version, so updating one app never touches another
 | RF Tools | Spectrum, scanner, weather sensors, aircraft, APRS, FT8 and more. Needs an RTL-SDR dongle |
 
 Apps that need extra software bring it with them and take it away again when removed: Remote
-installs Tailscale, Sync installs Syncthing, Camera installs rpicam-apps-lite and M5Stack's CameraApp, Mesh installs
+installs Tailscale, Sync installs Syncthing, DigiCam installs rpicam-apps-lite, Mesh installs
 meshtasticd, Maps installs gpsd and Navit. None of that is on the base image.
 
 Every app above can be tried without a Cardputer in the
@@ -1524,7 +1524,7 @@ Apps:
 [Tether](docs/TETHER.md) ·
 [Jellyfin](docs/JELLYFIN.md) ·
 [Car](docs/CAR.md) ·
-[Camera](docs/CAMERA.md) ·
+[DigiCam](docs/CAMERA.md) ·
 [Dock](docs/DOCK.md) ·
 [GPS and LoRa](docs/EXPANSION.md) ·
 [Dev Tools](docs/DEV.md) ·
@@ -1588,7 +1588,7 @@ and it will be added.
 | --- | --- | --- |
 | M5Stack's [pi-gen fork](https://github.com/CardputerZero/pi-gen) (commit `e3b4e32`) | Building the image | BSD-3 |
 | M5Stack's [board drivers](https://github.com/m5stack/m5stack-linux-dtoverlays) (commit `4f7aeee`) | Screen, keyboard and other hardware. The browser emulator's keyboard copies how M5's keyboard driver behaves | See that repository |
-| M5Stack's [CameraApp](https://github.com/CardputerZero/CameraApp) 1.0.4 | The Camera app's viewfinder and photos | MIT |
+| M5Stack's [CameraApp](https://github.com/CardputerZero/CameraApp) 1.0.4 | The Camera app's viewfinder and photos up to Camera 1.1.2; DigiCam (Camera 2.0.0 and newer) is ZeroShell's own | MIT |
 | [Meshtastic](https://meshtastic.org) (`meshtasticd`, from [Meshtastic's openSUSE repository](https://download.opensuse.org/repositories/network:/Meshtastic:/beta/)) and its [board config](https://github.com/meshtastic/firmware) for this device | Mesh, LoRa messages over the Cap LoRa-1262 | GPL-3.0 |
 | [Tailscale](https://github.com/tailscale/tailscale) (from [Tailscale's repository](https://pkgs.tailscale.com/stable/)) and [Headscale](https://github.com/juanfont/headscale) as a login server | Remote | BSD-3 |
 | [Syncthing](https://github.com/syncthing/syncthing) | Sync | MPL-2.0 |
