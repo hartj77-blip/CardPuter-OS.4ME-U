@@ -443,7 +443,7 @@ separate package with its own version, so updating one app never touches another
 | Terminal | Linux terminal on the built-in screen |
 | Files | Browse files on the device |
 | Notes | Quick text notes |
-| Clock | Clock and stopwatch |
+| Clock | A watch dial with the date, a stopwatch with laps, and a timer that rings |
 | Compass | Compass and spirit level |
 | System | CPU, memory, storage and temperature |
 | Media | Music from the SD card, USB drives and server shares, in a classic MP3-player look, with other looks to switch to (T) |
