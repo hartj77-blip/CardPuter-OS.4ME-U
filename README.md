@@ -458,6 +458,7 @@ separate package with its own version, so updating one app never touches another
 | Tether | Get online through your phone over Wi-Fi, USB or Bluetooth ([guide](docs/TETHER.md)) |
 | Router | Plug in a laptop and send its traffic through a Tailscale exit node |
 | Net Tools | Find devices, scan ports, trace routes, look up DNS, capture packets, share Ethernet |
+| Pi-hole | Ad blocking for your whole network: plug into your router, set its DNS to the Cardputer. The real Pi-hole, with its web admin ([guide](https://github.com/hartj77-blip/CardPuter-Apps.4ME-U/blob/main/apps/pihole/README.md)) |
 | Car | Music in the car, over one USB cable that also charges (as a USB stick or an iPod) or over Bluetooth ([guide](docs/CAR.md)) |
 | AI | Chat with Claude, ChatGPT, Gemini, OpenRouter, Groq, Mistral or a local Ollama server, using your own API key ([guide](docs/AI.md)) |
 | Dev Tools | Code editor and runner, REPL, Git, and a serial monitor for Arduino and ESP32 boards ([guide](docs/DEV.md)) |
@@ -472,7 +473,7 @@ separate package with its own version, so updating one app never touches another
 
 Apps that need extra software bring it with them and take it away again when removed: Remote
 installs Tailscale, Sync installs Syncthing, DigiCam installs rpicam-apps-lite, Mesh installs
-meshtasticd, Maps installs gpsd and Navit. None of that is on the base image.
+meshtasticd, Maps installs gpsd and Navit, Pi-hole brings Pi-hole. None of that is on the base image.
 
 Every app above can be tried without a Cardputer in the
 [browser emulator](https://hartj77-blip.github.io/emu-cardputer-os.4me-u/) ([its repository](https://github.com/hartj77-blip/emu-cardputer-os.4me-u)).
@@ -1598,6 +1599,7 @@ and it will be added.
 | [Meshtastic](https://meshtastic.org) (`meshtasticd`, from [Meshtastic's openSUSE repository](https://download.opensuse.org/repositories/network:/Meshtastic:/beta/)) and its [board config](https://github.com/meshtastic/firmware) for this device | Mesh, LoRa messages over the Cap LoRa-1262 | GPL-3.0 |
 | [Tailscale](https://github.com/tailscale/tailscale) (from [Tailscale's repository](https://pkgs.tailscale.com/stable/)) and [Headscale](https://github.com/juanfont/headscale) as a login server | Remote | BSD-3 |
 | [Syncthing](https://github.com/syncthing/syncthing) | Sync | MPL-2.0 |
+| [Pi-hole](https://pi-hole.net) ([FTL](https://github.com/pi-hole/FTL), [core](https://github.com/pi-hole/pi-hole), [web admin](https://github.com/pi-hole/web)), with the [StevenBlack hosts](https://github.com/StevenBlack/hosts) list it downloads | The Pi-hole app | EUPL-1.2; MIT |
 | [libretro](https://www.libretro.com) emulator cores: Nestopia, Gambatte and mGBA from Debian; more downloaded when you ask, from [libretro's buildbot](https://buildbot.libretro.com) | The Libretro app | Each core's own. A few, such as Snes9x and Genesis Plus GX, are for non-commercial use only |
 | The [DOOM](https://github.com/id-Software/DOOM) shareware episode (Debian's `doom-wad-shareware`, by id Software), or else [Freedoom](https://github.com/freedoom/freedoom) with [Chocolate Doom](https://github.com/chocolate-doom/chocolate-doom) | Installed for M5's DOOM Zero app when you install it (`m5-fixups`) | Shareware licence; BSD-3 and GPL-2.0 |
 | Raspberry Pi OS and Debian: NetworkManager, BlueZ, PipeWire, labwc, Chromium, mpv, tmux, curl and the rest of `image/stage-zeroos/00-packages`, and the Debian packages the apps depend on (`image/apps/*.pkg`) | Everything underneath | Each package's own |
