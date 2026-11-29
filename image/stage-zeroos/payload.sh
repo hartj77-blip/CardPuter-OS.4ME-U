@@ -92,6 +92,9 @@ install -D -m 0644 "$F/password/sshd-default-password.conf" \
 # First-boot volume: WirePlumber's default is close to silent on this speaker (M5 bug #262).
 install -D -m 0644 "$F/50-zeroos-default-volume.conf" \
                    "$D/etc/wireplumber/wireplumber.conf.d/50-zeroos-default-volume.conf"
+# WirePlumber doesn't hold the camera (camera apps open it directly).
+install -D -m 0644 "$F/51-zeroos-no-camera.conf" \
+                   "$D/etc/wireplumber/wireplumber.conf.d/51-zeroos-no-camera.conf"
 # /dev/i2c-* for the Grove port and i2c-tools (M5 loads this in a script we drop).
 echo i2c-dev >                                 "$D/etc/modules-load.d/zeroos.conf"
 # LCD early (docs/PERFORMANCE.md, "Boot"): the home screen can't draw until
