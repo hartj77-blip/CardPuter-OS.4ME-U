@@ -8,6 +8,11 @@
 # (what they will notice, not how it was done). Two to five lines; leave out
 # docs and anything nobody sees. shell/tests/whats_new_test.cpp checks it.
 
+0.9.10
+- New in Apps: Pi-hole blocks ads for every device on your network.
+- Browser 0.4.0: tabs, downloads, uploads, and a full view for sites that need JavaScript.
+- Ragnar draws its screen live. Ragnar, Bjorn, Router and Taildrop work for any user name.
+
 0.9.9
 - After an update, this screen says what changed. Type "what's new" on Home to see it again.
 - The GPS app is gone: its screen is in Maps now (P, or Tab > Position). Get Maps in Apps.
