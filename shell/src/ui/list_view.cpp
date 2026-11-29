@@ -175,6 +175,10 @@ void ListView::bind(int k) {
 
     lv_label_set_text(s.text, r.text.c_str());
     lv_obj_set_width(s.text, width_ - tx - vw - 6);
+    // One line high too: LV_LABEL_LONG_DOT only cuts ("...") at a fixed height. With
+    // the height left to the text, a label wider than a narrow list (Ragnar's
+    // "Allow on this network") wrapped to two lines and the row clipped both.
+    lv_obj_set_height(s.text, lv_font_get_line_height(&zs_font_14));
     lv_obj_align(s.text, LV_ALIGN_LEFT_MID, tx, 0);
 }
 
