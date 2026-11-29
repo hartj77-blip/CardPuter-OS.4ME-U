@@ -27,6 +27,15 @@ Up to Camera 1.1.2, the app handed the screen to M5Stack's
 [CameraApp](https://github.com/CardputerZero/CameraApp) for photos. DigiCam
 (Camera 2.0.0) is ZeroShell's own code and doesn't use it.
 
+## Which way up
+
+The Cardputer Zero's camera is mounted upside down. ZeroShell turns its camera
+stream 180 degrees (`rpicam-vid --rotation 180`), so DigiCam, Mesh's QR codes and
+any other app get the picture the right way up, and it sets
+`ZEROOS_CAMERA_ROTATION=180` so an app that takes its own photos with
+`rpicam-still` turns them the same way. ZeroOS 0.9.9 and older don't turn the
+stream; DigiCam turns the picture itself there.
+
 ## If it says...
 
 - **No camera found**: no sensor answered at boot. That is normal on the Lite.

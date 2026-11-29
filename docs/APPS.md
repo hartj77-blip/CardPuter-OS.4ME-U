@@ -25,7 +25,7 @@ every device. A device that still has the old Battery app installed doesn't show
 older ZeroOS; a newer one leaves it out of the list (`RETIRED` in `zeroos-apps`).
 
 Each app brings its own extras with it, so the base image doesn't carry them: Remote brings
-Tailscale, Sync brings Syncthing, Camera brings libcamera and M5Stack's camera program, Mesh brings
+Tailscale, Sync brings Syncthing, DigiCam (Camera) brings rpicam-apps-lite, Mesh brings
 meshtasticd, GPS brings gpsd. Removing an app takes its extras away again, unless another app still
 needs them.
 

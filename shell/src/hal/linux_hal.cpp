@@ -329,6 +329,9 @@ public:
     }
 
     LinuxHal() {
+        // Tell apps the camera stream is already turned (hal.h), and by how
+        // much, so they turn their own rpicam-still photos the same way.
+        setenv("ZEROOS_CAMERA_ROTATION", kCameraRotation, 1);
         bat_ = find_power_supply();
         accel_ = find_iio("bmi270");
         magn_ = find_iio("bmm150");
@@ -1515,15 +1518,18 @@ private:
 
     // --- QR scanning. The preview is rpicam-vid writing raw 640x480 YUV frames to
     // a pipe, ten a second; we keep the newest whole one. (640 is a multiple
-    // of 64, so the frames have no padding between rows.) To confirm on
-    // hardware: which way up the picture is.
+    // of 64, so the frames have no padding between rows.) The Cardputer
+    // Zero's camera is mounted upside down, so the stream is turned 180
+    // degrees here and every app gets the picture the right way up
+    // (hal.h, "Pictures from the camera").
     static constexpr int kScanW = 640, kScanH = 480;
+    static constexpr const char* kCameraRotation = "180";
     static constexpr size_t kScanBytes = size_t(kScanW) * kScanH * 3 / 2;
     void scan_start() override {
         if (scan_pid_ > 0) return;
         scan_pid_ = spawn_pipe({"rpicam-vid", "--nopreview", "--timeout", "0", "--codec", "yuv420", "--width",
                                std::to_string(kScanW), "--height", std::to_string(kScanH), "--framerate", "10",
-                               "--output", "-"},
+                               "--rotation", kCameraRotation, "--output", "-"},
                               scan_fd_);
         scan_state_ = scan_pid_ > 0 ? CamState::Starting : CamState::NoCamera;
         if (scan_pid_ <= 0) return;

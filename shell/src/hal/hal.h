@@ -167,6 +167,11 @@ struct MeshMessage {
 
 // Pictures from the camera for the QR reader: 640x480
 // planar YUV (I420): w*h luma bytes, then two quarter-size colour planes.
+// They are the right way up: the Cardputer Zero's camera is mounted upside
+// down and the stream is turned 180 degrees. ZeroShell sets the environment
+// variable ZEROOS_CAMERA_ROTATION ("180") when it does this; an app that runs
+// rpicam-still itself passes it as --rotation. ZeroOS 0.9.9 and older don't
+// set it, and their stream comes upside down.
 enum class CamState { Off, Starting, Running, NoCamera };
 
 struct CameraFrame {
