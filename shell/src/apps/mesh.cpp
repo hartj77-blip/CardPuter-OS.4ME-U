@@ -191,7 +191,7 @@ private:
                 self->dirty_ = true;
             }, this);
         }
-        list_button(list, LV_SYMBOL_GPS, "GPS", [](lv_event_t*) { shell_open_app("gps"); }, nullptr);
+        list_button(list, LV_SYMBOL_GPS, "GPS", [](lv_event_t*) { shell_open_app("maps", "gps"); }, nullptr);
         finish_list(list);
     }
 

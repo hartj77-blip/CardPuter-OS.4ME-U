@@ -4,7 +4,7 @@ ZeroOS itself is small: it comes with **Apps**, **Settings** (Wi-Fi, Bluetooth a
 sections of it) and **Update**, which are what a device needs to get online, update itself and install apps. Everything else is an app you
 install from the **Apps** app, downloaded from the apps repository,
 [CardPuter-Apps.4ME-U](https://github.com/hartj77-blip/CardPuter-Apps.4ME-U): Camera, Car,
-Clock, Compass, Dock, Files, GPS, IR Remote, Media, Mesh, Notes, Remote, Sync, System, Terminal,
+Clock, Compass, Dock, Files, IR Remote, Maps, Media, Mesh, Notes, Remote, Sync, System, Terminal,
 Tether and AI, the [Dev Tools](DEV.md) pack (Code, REPL, Git and Serial) and [Libretro](GAMES.md).
 
 Terminal, Files and Dock were built in up to ZeroOS 0.1.x. The release SD card image still comes
@@ -64,7 +64,7 @@ sudo zeroos-apps install-file zeroos-app-media_0.5.0_arm64.deb   # a package you
 ```
 
 An SD card image can have apps on it from the start: the **Build image** workflow takes a list
-(for example `notes media gps`), as does `ZEROOS_APPS="notes media gps" image/build.sh`.
+(for example `notes media compass`), as does `ZEROOS_APPS="notes media compass" image/build.sh`.
 
 ## Where apps come from
 

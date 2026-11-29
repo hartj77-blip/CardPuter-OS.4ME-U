@@ -1419,7 +1419,7 @@ image/build.sh build/device/zeroshell
 ```
 
 `image/build.sh` reads `WIFI_COUNTRY` (default `US`), `FIRST_USER_PASS` (default `raspberry`)
-and `ZEROOS_APPS` (apps to put on the image, for example `"notes media gps"`).
+and `ZEROOS_APPS` (apps to put on the image, for example `"notes media compass"`).
 
 No Linux machine? Run the
 [Build image](https://github.com/hartj77-blip/CardPuter-OS.4ME-U/actions/workflows/image.yml)
