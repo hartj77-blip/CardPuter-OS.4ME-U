@@ -10,6 +10,7 @@
 
 0.9.9
 - After an update, this screen says what changed. Type "what's new" on Home to see it again.
+- The GPS app is gone: its screen is in Maps now (P, or Tab > Position). Get Maps in Apps.
 
 0.9.8
 - Terminal: after a command an app ran, you are back in that app, not at a prompt or Home.
