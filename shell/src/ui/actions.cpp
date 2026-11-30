@@ -49,8 +49,17 @@ void bar_item(const char* key, const std::string& text) {
     lv_obj_set_style_border_color(chip, c(kGrey5), 0);
     lv_obj_set_style_border_width(chip, 1, 0);
     lv_obj_remove_flag(chip, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_center(label(chip, key, &zs_font_12, kText));
-    label(item, text.c_str(), &zs_font_12, kMuted);
+    // The keycap is shorter than the font's line, and the bar is the screen's
+    // bottom edge: centred, a letter's tail (the Q of "Q Queue") fell below the
+    // last row and read as an O. One pixel up, and allowed past the keycap's
+    // edge, the tail shows.
+    lv_obj_add_flag(chip, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+    lv_obj_add_flag(item, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+    lv_obj_t* k = label(chip, key, &zs_font_12, kText);
+    lv_obj_center(k);
+    lv_obj_set_style_translate_y(k, -1, 0);
+    lv_obj_t* t = label(item, text.c_str(), &zs_font_12, kMuted);
+    lv_obj_set_style_translate_y(t, -1, 0);
 }
 
 void bar_spacer() {
@@ -370,6 +379,8 @@ void sheet_item(lv_obj_t* grid, const std::string& key, const std::string& text)
     lv_obj_set_style_border_color(chip, c(kGrey5), 0);
     lv_obj_set_style_border_width(chip, 1, 0);
     lv_obj_remove_flag(chip, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(chip, LV_OBJ_FLAG_OVERFLOW_VISIBLE);   // a tail (Q) past the keycap's edge, as in the bar
+    lv_obj_add_flag(item, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
     lv_obj_center(label(chip, key.c_str(), &zs_font_12, kText));
     lv_obj_t* t = label(item, text.c_str(), &zs_font_12, kText);
     lv_obj_set_flex_grow(t, 1);
