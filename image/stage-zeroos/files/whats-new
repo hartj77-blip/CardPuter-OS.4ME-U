@@ -12,6 +12,8 @@
 - New in Apps: Pi-hole blocks ads for every device on your network.
 - Browser 0.4.0: tabs, downloads, uploads, and a full view for sites that need JavaScript.
 - Ragnar draws its screen live. Ragnar, Bjorn, Router and Taildrop work for any user name.
+- The camera picture is the right way up in every app (update DigiCam in Apps too).
+- A name too long for its row ends in "..." instead of being cut off.
 
 0.9.9
 - After an update, this screen says what changed. Type "what's new" on Home to see it again.
