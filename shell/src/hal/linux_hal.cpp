@@ -347,6 +347,13 @@ public:
         }
         find_ext5v();
         demand_init();
+        // On at shutdown, on again after a reboot: Mesh keeps the radio (and
+        // its messages) rather than whichever radio app starts first at boot.
+        // Only with ZeroOS's Mesh installed (its meshtasticd drop-in). Started
+        // from poll() once boot has finished: a radio service enabled for boot
+        // (M5's MeshZero, Conflicts=meshtasticd) started after it would stop it.
+        mesh_autostart_ = !mesh_wanted_ && prefs::get_int("mesh.on", 0) != 0 &&
+                          access("/etc/systemd/system/meshtasticd.service.d/zeroos.conf", F_OK) == 0;
 #ifndef __EMSCRIPTEN__
         net_thread_ = std::thread([this] { net_thread_main(); });
 #endif
@@ -1752,6 +1759,8 @@ private:
     }
     void mesh_start() override {
         mesh_wanted_ = true;
+        mesh_give_back_ = false;   // a restart: keep the radio
+        prefs::set_int("mesh.on", 1);
         mesh_no_radio_ = false;
         mesh_log_at_ = time(nullptr);   // give it 15 s before reading its log
         mesh_log_checks_ = 0;
@@ -1768,6 +1777,9 @@ private:
     }
     void mesh_stop() override {
         mesh_wanted_ = false;   // stop polling systemd and the journal
+        prefs::set_int("mesh.on", 0);
+        mesh_give_back_ = true;   // mesh_pump(), if it stays off
+        mesh_stopped_at_ = time(nullptr);
         mesh_fail_until_ = 0;
         run("systemctl --no-block stop meshtasticd.service");
         mesh_at_ = 0;
@@ -1777,6 +1789,27 @@ private:
     // Chat: a client connection to meshtasticd's API while it runs.
     void mesh_pump() {
         time_t now = time(nullptr);
+        if (mesh_autostart_ && now - mesh_autostart_at_ >= 2) {   // see LinuxHal()
+            mesh_autostart_at_ = now;
+            std::string st = run("systemctl is-system-running 2>/dev/null");
+            if (st.rfind("initializing", 0) != 0 && st.rfind("starting", 0) != 0) {
+                mesh_autostart_ = false;
+                if (!mesh_wanted_) {
+                    std::fprintf(stderr, "zeroshell: mesh was on: turning it on again\n");
+                    mesh_start();
+                }
+            }
+        }
+        // Mesh turned off and left off: the radio goes back to M5's MeshZero, if
+        // it was set to run (meshtasticd's start stopped it: Conflicts=). Not at
+        // once: a restart is a stop and a start.
+        if (mesh_give_back_ && !mesh_wanted_ && now - mesh_stopped_at_ >= 5) {
+            mesh_give_back_ = false;
+            if (run("systemctl is-enabled meshzero.service 2>/dev/null").rfind("enabled", 0) == 0) {
+                std::fprintf(stderr, "zeroshell: mesh off: giving the radio back to MeshZero\n");
+                run("systemctl --no-block start meshzero.service");
+            }
+        }
         if (!mesh_wanted_) return;   // never started this session: nothing to ask
         if (now - mesh_at_ >= 3) mesh();   // refresh "running" every few seconds
         if (!mesh_cache_.running) {
@@ -2614,6 +2647,10 @@ private:
     MeshStatus mesh_cache_;
     int mesh_fd_ = -1, mesh_seq_ = 0;
     bool mesh_wanted_ = false, mesh_no_radio_ = false;
+    bool mesh_give_back_ = false;   // mesh_stop(): MeshZero's turn, if Mesh stays off
+    bool mesh_autostart_ = false;   // on at shutdown: on again once boot has finished
+    time_t mesh_autostart_at_ = 0;
+    time_t mesh_stopped_at_ = 0;
     time_t mesh_log_at_ = 0, mesh_err_at_ = 0, mesh_fail_until_ = 0;
     int mesh_restarts_ = -1;
     std::string mesh_err_;
