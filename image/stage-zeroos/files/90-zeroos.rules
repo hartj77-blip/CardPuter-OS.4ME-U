@@ -35,7 +35,7 @@ polkit.addRule(function(action, subject) {
     // bluetooth.service: bluetoothd runs only while Bluetooth is on or in use
     // (docs/PERFORMANCE.md); this user can already switch the radio itself.
     var units = ["zeroos-dock.service", "zeroos-terminal.service", "tailscaled.service", "bluetooth.service",
-                 "syncthing@" + user + ".service", "meshtasticd.service", "zeroos-mesh-lan.service", "zeroos-usb-stick.service",
+                 "syncthing@" + user + ".service", "meshtasticd.service", "meshzero.service", "zeroos-mesh-lan.service", "zeroos-usb-stick.service",
                  "zeroos-update.service", "zeroos-update-check.service"];
     if (action.id == "org.freedesktop.systemd1.manage-units" &&
         units.indexOf(action.lookup("unit")) >= 0) {
