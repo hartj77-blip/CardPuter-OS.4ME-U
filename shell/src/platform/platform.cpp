@@ -59,6 +59,7 @@ int platform_run_script(const std::string&) {
 void platform_set_low_power(bool) {}
 void platform_console_handoff(bool) {}
 bool platform_ctrl_pending() { return false; }
+void platform_request_quit() {}
 
 // The simulator: a snapshot of the active screen (the window has no
 // framebuffer to read back; toasts and the panel aren't in it).
@@ -92,6 +93,9 @@ int g_saved_kbmode = -1;   // tty1's keyboard mode before we turned it off
 // so main() returns and the atexit handlers restore tty1. No SA_RESTART,
 // so the poll() in the main loop wakes up at once.
 void on_quit_signal(int) { g_quit = 1; }
+}  // namespace
+void platform_request_quit() { g_quit = 1; }
+namespace {
 void install_quit_handlers() {
     struct sigaction sa{};
     sa.sa_handler = on_quit_signal;
@@ -267,6 +271,12 @@ std::string open_lcd_or_exit() {
     if (fd < 0 || ioctl(fd, FBIOGET_VSCREENINFO, &v) != 0) {
         std::fprintf(stderr, "zeroshell: cannot use display %s: %s\n", fb.c_str(), std::strerror(errno));
         std::exit(1);
+    }
+    // An app in its own process (ui/solo.h): the home screen behind it set
+    // the panel up already, and setting the mode again would flicker it.
+    if (std::getenv("ZS_SOLO")) {
+        close(fd);
+        return fb;
     }
     // Setting the mode again makes DRM's framebuffer emulation enable the
     // panel if nothing has yet (no console on it, no boot logo); then unblank.
@@ -592,6 +602,7 @@ bool platform_capture(std::vector<uint8_t>& rgb, int& w, int& h) {
 void platform_set_low_power(bool) {}
 void platform_console_handoff(bool) {}
 bool platform_ctrl_pending() { return g_builtin.ctrl_pending() || g_usb.ctrl_pending(); }
+void platform_request_quit() {}
 
 #else
 // ---------------------------------------------------------------- headless
@@ -758,6 +769,7 @@ int platform_run_script(const std::string& script) {
 void platform_set_low_power(bool) {}
 void platform_console_handoff(bool) {}
 bool platform_ctrl_pending() { return false; }
+void platform_request_quit() {}
 
 #endif
 

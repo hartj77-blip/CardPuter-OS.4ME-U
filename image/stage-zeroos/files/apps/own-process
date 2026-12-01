@@ -1,0 +1,15 @@
+# Apps that run in their own process (docs/APPS.md, "Apps in their own
+# process"): one app id a line. A crash or freeze there closes only that
+# app, and it is sandboxed: it can't use sudo, install or remove apps,
+# update ZeroOS, change Wi-Fi or the clock, or power off. The home screen
+# reads this each time an app opens.
+#
+# other-sources: every app from a source other than this project's
+# (Apps > Tab > P).
+#
+# Not Media, Jellyfin or Maps: their music and GPS track carry on after you
+# leave them, which only works inside the home screen.
+ai
+browser
+games
+other-sources

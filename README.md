@@ -338,8 +338,10 @@ for yours. [How word suggestions work](#how-word-suggestions-work) has the detai
 
 ### Installing apps
 
-Open **Apps**, pick one and press **Enter**: it downloads, installs what it needs and appears on
-the home screen. **Update all** at the top of the list (or Ctrl + U) updates everything. The list
+Open **Apps**, pick one and press **Enter**, then type your password (the one you log in with)
+and Enter again: it downloads, installs what it needs and appears on the home screen. Installing
+asks every time, because an app's install scripts run as root; updating, removing and **Update
+all** don't. **Update all** at the top of the list (or Ctrl + U) updates everything. The list
 includes [M5Stack's app store](docs/APPS.md#m5stacks-app-store) too (marked M5): about 190
 community apps made for M5's launcher, which ZeroOS opens full screen (hold Esc for 3 seconds to
 leave one). The [apps repository](https://github.com/hartj77-blip/CardPuter-Apps.4ME-U#how-to) has
@@ -496,6 +498,11 @@ No **M5** apps in the Apps list (ZeroOS 0.8.0 and older, from late November 2026
 its app list to `cardputer.cc`, and the old address now sends ZeroOS to a plain-http page, which
 it refuses. ZeroOS 0.8.1 and newer read the new address, so update ZeroOS. If you can't: **Apps >
 Tab > P**, **Add a GitHub repo**, and type `https://cardputer.cc/generated/registry.json`.
+
+"*App* stopped unexpectedly." That app crashed or froze; the home screen restarted it (or, for an
+app in its own process, just closed it). Each one is a line in `~/.local/state/zeroos/crashes.log`,
+and `journalctl -u zeroshell -b` has the details. If it keeps happening with one app,
+[open an issue](https://github.com/hartj77-blip/CardPuter-OS.4ME-U/issues) with those lines.
 
 Apps won't install, or Terminal opens nothing, after updating from 0.1.x. Open Update and
 install the newest version, then open Apps and choose Update all.
@@ -824,6 +831,13 @@ How it works:
    and, because of `Restart=always` and `RestartSec=1`, starts it again a second later. You are
    back on the home screen. Any note open at that moment loses what wasn't saved, which is the
    price of not staying frozen.
+5. The home screen then says which app was open ("*App* stopped unexpectedly") and adds a line
+   to `~/.local/state/zeroos/crashes.log` (`shell/src/ui/crash.cpp`). ZeroShell writes the open
+   app's id to `/run/user/1000/zeroshell-open` (memory only, so a reboot clears it) and removes
+   it when it stops cleanly; if it is still there at the next start, the last run crashed or
+   froze. An app [in its own process](docs/APPS.md#apps-in-their-own-process) that crashes
+   closes on its own instead, with the same message and log line, while the home screen stays
+   up.
 
 The protocol is a single datagram of text on a Unix socket, the same thing `sd_notify()` in
 libsystemd sends, so ZeroShell needs no extra library for it. The cost is one small `sendto()`
@@ -914,6 +928,9 @@ binary instead.
   run the new code. After the same upgrade from a terminal it shows a message asking for a
   restart instead, since it won't restart under an app you may be using.
 - A built-in app always wins over a module with the same id.
+- A few apps run in their own process instead, sandboxed: by default AI, Browser, Libretro and
+  every app from someone else's source (`/etc/zeroos/own-process`). A crash there closes only
+  that app. See [Apps in their own process](docs/APPS.md#apps-in-their-own-process).
 
 ### How apps are installed
 
@@ -1172,9 +1189,11 @@ things without a password:
   Bluetooth is on or in use), the user's
   `syncthing@` instance, `meshtasticd`, `zeroos-mesh-lan` (Mesh's **Allow phones**),
   `zeroos-usb-stick`, `zeroos-update`, `zeroos-update-check`, and these `zeroos-apps@<job>`
-  jobs: refresh, upgrade, install, remove, and removing or reordering a source. Adding a source
-  is not on the list: it decides what may run as root, so Apps asks for your password and starts
-  it through `sudo`. `image/tests/polkit-test.sh` checks the rule.
+  jobs: refresh, upgrade (every installed app), update (one app that is already installed),
+  remove, and removing or reordering a source. Installing an app and adding a source are not on
+  the list: an app's install scripts run as root, and a source decides what can be installed, so
+  Apps asks for your password and starts those jobs through `sudo`. `image/tests/polkit-test.sh`
+  checks the rule.
 
 The root side of each of those is a script you can read: `zeroos-update` for updates,
 `zeroos-apps` for apps (which checks the job it's given itself), and `power-perms`, which only
@@ -1194,13 +1213,24 @@ yourself aren't signed, and are only checked against their SHA-256. Releases onl
 actions pinned to exact commits.
 
 Apps. An installed app runs inside ZeroShell with the same access as the home screen, and
-installing one runs its package's scripts as root. Like updates, this project's app indexes are signed with
+installing one runs its package's scripts as root, so installing asks for your password every
+time. Apps from other people's sources, and AI, Browser and Libretro, run in their own sandboxed
+process instead: they can't use `sudo`, and polkit refuses them app installs, updates, Wi-Fi,
+the clock and power off ([docs/APPS.md](docs/APPS.md#apps-in-their-own-process)). Like updates, this project's app indexes are signed with
 the release key, and each package must match the SHA-256 in the index. Only add sources you trust; adding one
 asks for your password. Apps never installs an older version over a newer one, and an app's own
 apt repository must be checked against the app's key. Apps from M5Stack's store are reviewed by
 M5Stack's community repository, not by this project; ZeroOS checks that each download is the
 file M5's list names, that it's marked reviewed, and that it can't replace or remove a package
 that didn't come from M5's store ([docs/APPS.md](docs/APPS.md#m5stacks-app-store)).
+
+Debian's security updates. `zeroos-security-updates.timer` checks every 6 hours and, at most once
+a day, installs the updates from Debian's security archive (`Debian-Security`) and nothing else:
+not Debian's other updates, Raspberry Pi's packages, ZeroOS or the apps. It skips a run while the
+battery is under 40% and not charging, or while Apps or Update is busy; it never removes a
+package, keeps configuration files you edited, and doesn't restart the device.
+`sudo zeroos-security-updates now` runs it straight away and `zeroos-security-updates status`
+says what the last run did ([docs/UPDATE.md](docs/UPDATE.md#debian-security-updates)).
 
 Network. The Mesh app's web client and API (Meshtastic has no login for them) answer only the
 device and your tailnet until you choose **Allow phones**. Bluetooth re-pairing a device it
@@ -1237,10 +1267,10 @@ anything merges.
 | Simulator build and screenshots | Builds the SDL and headless versions, runs the unit tests, then drives the headless build through every screen of every app and saves a screenshot of each | Code that doesn't compile, failing tests, an app that crashes when opened |
 | Watchdog and new apps (`shell/tests/watch_test.py`, in the same job) | Starts the headless build with a socket standing in for systemd's and checks the first `WATCHDOG=1` arrives; writes an M5 launcher entry into a folder that didn't exist at start, once with home open and once with Settings open, and checks the app list is read again at the right moment | A watchdog that never pings, a folder watch that misses new apps or reloads under an open app |
 | Apps as modules | Builds every app as a module, starts ZeroShell with none installed, then loads and opens each one | A module that won't load (missing symbol, wrong app level) or crashes |
-| Device build with a fake screen and keyboard | Builds the real device version for the CI machine, runs it with a file standing in for the LCD and a pipe standing in for the keyboard, sends the exact key codes M5's driver sends, and checks the screen and what was typed into Notes, including a word finished with Tab | Broken key translation, typing that drops letters, word suggestions that don't appear or type the wrong thing, a device build that won't start |
+| Device build with a fake screen and keyboard | Builds the real device version for the CI machine, runs it with a file standing in for the LCD and a pipe standing in for the keyboard, sends the exact key codes M5's driver sends, and checks the screen and what was typed into Notes, including a word finished with Tab; then opens an app in its own process and crashes it on purpose, and crashes ZeroShell with an app open | Broken key translation, typing that drops letters, word suggestions that don't appear or type the wrong thing, a device build that won't start, an app process that isn't sandboxed, a crash that takes the home screen down or goes unreported |
 | Open every app with the keyboard | The same, opening every app from the home screen, once with simulated hardware and once with the real hardware layer on a machine with no Cardputer hardware | An app that hangs or crashes when its hardware or tools are missing |
 | Install every app for real | In a Debian trixie arm64 container with Raspberry Pi's repository added, installs every app with the real apt, side by side, then removes each and checks nothing is left | A dependency that doesn't exist, two apps that clash, files left behind |
-| Device build (arm64) | Cross-compiles for the Cardputer, runs the update, app-installer (signatures included), M5Stack app fix-up, Bluetooth config and polkit rule tests, and builds the update package and every app package | A broken update or installer, a polkit rule that lets too much through, a package that won't build |
+| Device build (arm64) | Cross-compiles for the Cardputer, runs the update, app-installer (signatures included), M5Stack app fix-up, Bluetooth config, polkit rule and security update tests, and builds the update package and every app package | A broken update or installer, a polkit rule that lets too much through, a package that won't build |
 | Browser simulator | Builds the WebAssembly version | Code that only builds on Linux |
 
 The unit tests (`shell/tests/`) cover key translation, IR code encoding and Flipper file parsing,
@@ -1253,8 +1283,10 @@ list filters find and in which order (`search_match_test.cpp`), finding Wi-Fi ad
 the flags given to `tailscale up` (`tailscale_up_test.cpp`), Settings > Running programs
 (`proc_test.cpp`), and starting and stopping services only while they're needed
 (`demand_test.cpp`). With the device build, `shell/tests/device/demand_test.py` checks that the
-status bar starts no programs, and `handoff_test.py` that home is drawn again after an M5Stack app
-closes. `shell/tests/games/testcore.c` is a test-pattern libretro core, so Libretro can be opened
+status bar starts no programs, `handoff_test.py` that home is drawn again after an M5Stack app
+closes, and `solo_test.py` that an app in its own process is sandboxed, closes cleanly, and when
+it crashes leaves the home screen up and logged, and that the home screen logs which app was open
+after a crash of its own. `shell/tests/games/testcore.c` is a test-pattern libretro core, so Libretro can be opened
 and screenshotted in CI. `image/tests/update-test.sh` builds a real update package and drives
 `zeroos-update` against a folder standing in for the server, with stand-ins for `dpkg -i` and
 `systemctl`: finding an update, refusing a bad checksum or a malformed manifest, installing,
@@ -1295,7 +1327,7 @@ image/
   version.sh              version from git
   stage-zeroos/           the image stage: 01-run.sh, payload.sh (every file ZeroOS owns), files/
   apps/                   app package descriptions (.pkg) and make-app-deb.sh
-  tests/                  update, installer, Bluetooth config and polkit rule tests
+  tests/                  update, installer, Bluetooth config, polkit rule and security update tests
 cmake/                    the arm64 cross-compile toolchain file
 tools/push-update.sh      send a build to a Cardputer over SSH
 tools/signing-key.sh      make the release key that signs updates and app lists (docs/UPDATE.md)
@@ -1452,6 +1484,7 @@ gcc -shared -fPIC -o build/fakedev.so shell/tests/device/fakedev.c -ldl
 python3 shell/tests/device/device_test.py build/device-native/zeroshell build/fakedev.so
 python3 shell/tests/device/apps_test.py build/device-native/zeroshell build/fakedev.so
 python3 shell/tests/device/handoff_test.py build/device-native/zeroshell build/fakedev.so
+python3 shell/tests/device/solo_test.py build/device-native/zeroshell build/fakedev.so
 ```
 
 Screenshots of every screen:

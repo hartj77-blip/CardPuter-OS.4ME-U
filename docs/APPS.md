@@ -36,7 +36,7 @@ list is more than 6 hours old. Type to find an app.
 
 | Key | |
 | --- | --- |
-| Enter | an app's page: **Install**, **Update**, **Open**, **Remove** (Remove asks first) |
+| Enter | an app's page: **Install** (asks for your password), **Update**, **Open**, **Remove** (Remove asks first) |
 | Source row (top) | Left / Right shows only one source's apps (**All**, then each source, M5Stack's store as **M5Stack**); Tab > S does the same |
 | Tab > U | update every app that has a newer version |
 | Tab > R | look for new apps now |
@@ -89,15 +89,17 @@ Any other repository that publishes the same files works too: add it in
 **Apps > Tab > P > Add a GitHub repo**, or add a line to `/etc/zeroos/apps.sources` (an `owner/repo`,
 or any `https://` address that serves the index).
 
-Adding a source asks for your password (the one you log in with). A source decides what runs as
-root on the device, so it is the one thing in Apps that needs it. Installing, updating, removing
-and reordering don't: they only use sources that are already on the list. Behind the scenes,
-polkit lets the home screen run those jobs without a password, but not `add-source`
-(`image/stage-zeroos/files/90-zeroos.rules`). Apps starts that job with `sudo`, which reads your
-password from a pipe, never from the command line.
+Installing an app and adding a source ask for your password (the one you log in with), every
+time. Installing runs the app's package scripts as root, and a source decides what can be
+installed. Updating an app that is already installed, **Update all**, removing and reordering
+don't. Behind the scenes, polkit lets the home screen run those jobs without a password, but not
+`install` or `add-source` (`image/stage-zeroos/files/90-zeroos.rules`); the password-free
+`update:<id>` job refuses an app that isn't installed. Apps starts the other two with `sudo`,
+which reads your password from a pipe, never from the command line.
 
-**Trust.** An app runs with the same access as the home screen, and installing one runs its
-package's scripts as root. The SHA-256 in the index only proves the download is complete; the
+**Trust.** An app runs with the same access as the home screen, unless it runs in its own
+process ([below](#apps-in-their-own-process)), and installing one runs its package's scripts as
+root. The SHA-256 in the index only proves the download is complete; the
 index comes from the same place. This project's two sources sign their index with ZeroOS's
 release key, and an unsigned or wrongly signed one is refused ([UPDATE.md, "Signatures"](UPDATE.md#signatures)). Only add sources you trust.
 
@@ -111,6 +113,35 @@ Other checks on every install:
   (`signed-by=/usr/share/keyrings/zeroos-app-<id>.gpg` or `.asc`), and nothing in it may switch
   apt's checks off (`trusted=yes`, `allow-insecure` and the like). Otherwise the app isn't
   installed.
+
+## Apps in their own process
+
+Most apps are modules loaded into ZeroShell, the home screen. A few run in a process of their
+own instead: a second ZeroShell (`zeroshell --solo <id>`) that loads only that app and draws on
+the same screen while the home screen waits behind it, as it does for M5Stack's apps. Nothing
+looks different. What changes:
+
+- **A crash closes only that app.** The home screen stays up, says "*App* stopped
+  unexpectedly", and adds a line to `~/.local/state/zeroos/crashes.log`. Holding Esc for 3
+  seconds stops one that froze.
+- **It's sandboxed.** The process and everything it starts run with `no_new_privs`, so they
+  can't gain privileges (`sudo`, setuid programs). polkit refuses such processes what changes
+  the system: installing, updating or removing apps, ZeroOS updates, Wi-Fi, the clock, power
+  off and restart (`image/stage-zeroos/files/90-zeroos.rules`). Starting the few services apps
+  need (the Dock, Bluetooth) still works.
+- **Memory runs out: it goes first.** It has the usual priority and out-of-memory score, not
+  the home screen's, so earlyoom and the kernel pick it before the home screen.
+
+Which apps: the list in `/etc/zeroos/own-process`, one app id a line. By default AI, Browser,
+Libretro (its emulator cores are native code from elsewhere) and `other-sources`: every app
+from a source other than this project's two. Edit the file to add or take out apps (updates
+keep your copy); it is read each time an app opens. Media, Jellyfin and Maps are not on it,
+because their music and GPS track carry on after you leave them, which only works inside the
+home screen. An app in its own process that opens another (Settings, Files) closes, and the
+home screen opens the other one.
+
+Not in the browser simulator or the PC builds: there, every app runs in one process.
+`shell/tests/device/solo_test.py` tests it with the fake screen and keyboard.
 
 ## M5Stack's app store
 
@@ -225,7 +256,8 @@ Apps app (ZeroShell)  --systemctl start-->  zeroos-apps@install:media.service  (
   repository of their own (Remote: Tailscale; Mesh: Meshtastic) carry its list file and key;
   `zeroos-apps` puts those in place before asking apt for the rest.
 - **zeroos-apps** (`image/stage-zeroos/files/apps/zeroos-apps`) does the work as root, started
-  through `zeroos-apps@<job>.service` (polkit lets the UI user start those). It writes the merged
+  through `zeroos-apps@<job>.service` (polkit lets the UI user start those, except installing
+  an app and adding a source, which go through `sudo` with the user's password). It writes the merged
   catalog to `/var/lib/zeroos/apps/catalog` and progress to `/run/zeroos/apps.status`.
 
 ### How the home screen finds new apps

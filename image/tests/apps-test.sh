@@ -233,6 +233,23 @@ expect "install, unknown app: failed" state failed
 apps run 'install:../../etc' || true
 expect "install, bad name: failed" state failed
 
+# --- update (no password from the Apps app: only an app already on) ---------
+: > "$T/installed"
+: > "$T/apt.log"
+apps run update:notes || true
+expect "update, not installed: failed" state failed
+grep -q 'not installed' "$T/run/apps.status" && ok "update, not installed: says so" || bad "update, not installed: message"
+grep -q "apt-get install " "$T/apt.log" && bad "update, not installed: apt ran" || ok "update, not installed: nothing installed"
+apps run update:m5-something || true
+expect "update, M5 app not installed: failed" state failed
+echo "zeroos-app-notes 0.9.0" > "$T/installed"
+: > "$T/apt.log"
+apps run update:notes
+expect "update: done" state done
+grep -q "apt-get install .*zeroos-app-notes_1.0.0_arm64.deb" "$T/apt.log" &&
+    ok "update: installs the newer version" || bad "update: apt not asked: $(cat "$T/apt.log")"
+: > "$T/installed"
+
 # --- remove ------------------------------------------------------------------
 : > "$T/apt.log"
 echo "zeroos-app-gps 1.0.0" > "$T/installed"

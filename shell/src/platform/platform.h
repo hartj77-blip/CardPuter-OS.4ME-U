@@ -37,6 +37,10 @@ void platform_watch_fd(int fd, void (*fn)(void*), void* arg);
 // panel shows (ZeroShell, the Terminal, an M5Stack app). False if it can't.
 bool platform_capture(std::vector<uint8_t>& rgb, int& w, int& h);
 
+// Leave the main loop at the next pass, as SIGTERM does: an app running in
+// its own process (ui/solo.h) closing. No-op outside the device build.
+void platform_request_quit();
+
 // Headless only: run a scripted session (see main.cpp). Returns exit code.
 int platform_run_script(const std::string& script);
 

@@ -146,6 +146,7 @@ version's notes; a new owner sees the welcome tour instead.
 | Image build | Installs the very same package, so a flashed card and an updated one hold the same files. A copy stays on the card as the first version to roll back to. |
 | `/usr/bin/zeroos-update` | On the device, as root: reads the manifest, compares versions with `dpkg`, downloads, checks the SHA-256, installs. |
 | `zeroos-update.service`, `zeroos-update-check.service` | How ZeroShell (which runs as `pi`) starts the two jobs; a polkit rule allows it. Progress goes to `/run/zeroos/update.status`. |
+| `zeroos-security-updates.timer` | Debian's security updates, by themselves ([below](#debian-security-updates)). |
 | `/etc/zeroos/update.conf` | Where to look. `UPDATE_URL` is the GitHub releases of this repository by default. Your edits survive updates. |
 
 **If the new version is broken.** After installing, `zeroos-update` restarts
@@ -167,9 +168,10 @@ cd build/update && python3 -m http.server 8000
 
 An update replaces ZeroOS's own files. It does not touch:
 
-- **Debian packages** (the kernel, drivers, Chromium, Tailscale...). Those
-  update the Debian way: `sudo apt update && sudo apt full-upgrade`. The
-  kernel is pinned by the image; a new kernel means a new image.
+- **Debian packages** (the kernel, drivers, Chromium, Tailscale...). Their
+  security updates install by themselves ([below](#debian-security-updates));
+  the rest update the Debian way: `sudo apt update && sudo apt full-upgrade`.
+  The kernel is pinned by the image; a new kernel means a new image.
 - **Boot settings** (`config.txt`, `cmdline.txt`) and the initramfs.
 - A release that needs a new Debian package says so in its notes; until
   then the feature that needs it reports that the tool is missing.
@@ -177,6 +179,37 @@ An update replaces ZeroOS's own files. It does not touch:
 For those, flash a new image: the newest is always at
 [releases/latest](https://github.com/hartj77-blip/CardPuter-OS.4ME-U/releases/latest)
 (see the README's Install section), or run the **Build image** workflow.
+
+## Debian security updates
+
+Debian's security updates install by themselves, with nothing to press.
+`zeroos-security-updates.timer` starts `/usr/bin/zeroos-security-updates`
+15 minutes after boot and every 6 hours after that; it does the work at most
+once a day:
+
+1. Finishes anything a cut-short run left half installed.
+2. `apt-get update`. Offline: tries again next time.
+3. Asks apt what it would upgrade, and keeps only the packages whose new
+   version comes from Debian's security archive (label `Debian-Security`).
+4. Installs those with `--only-upgrade --no-remove`, keeping configuration
+   files you edited. It never removes a package and never restarts the
+   device; a shutdown waits (up to 15 minutes) for it to finish.
+
+It skips a run while the battery is under 40% and not charging, and while
+Apps or Update is using the package system (Apps waits for it instead).
+It runs at the lowest CPU and disk priority. Debian's other updates,
+Raspberry Pi's packages (kernel, firmware), ZeroOS and the apps are left
+alone. Debian's own `apt-daily` timers stay off (docs/PERFORMANCE.md).
+
+```sh
+zeroos-security-updates status       # when it last ran, and what it installed
+sudo zeroos-security-updates now     # run it now, whatever the battery
+sudo systemctl disable --now zeroos-security-updates.timer   # turn it off
+```
+
+Devices updated from an older ZeroOS get it with the update; it's on in the
+image too. `image/tests/security-updates-test.sh` tests it with stand-ins
+for apt and dpkg.
 
 ## Trust
 

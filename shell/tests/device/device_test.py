@@ -38,8 +38,10 @@ class Device:
         os.mkfifo(self.kb)
         # ZS_WELCOME=0: start at Home, not the welcome tour a new user gets
         # (welcome_test() turns it back on).
+        # ZS_OWN_PROCESS=0: every app in ZeroShell's own process; the FIFO
+        # keyboard has one reader (solo_test.py tests apps in their own).
         env = dict(os.environ, LD_PRELOAD=shim, ZS_FRAMEBUFFER=self.fb, ZS_KEYBOARD=self.kb, HOME=self.dir,
-                   ZS_WELCOME="0")
+                   ZS_WELCOME="0", ZS_OWN_PROCESS="0")
         env.update(env_extra or {})
         # A device build makes the installable apps (Notes among them) as modules
         # next to the binary; load them from there, as if they were installed.

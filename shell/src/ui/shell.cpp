@@ -10,6 +10,7 @@
 #include "platform/platform.h"
 #include "ui/actions.h"
 #include "ui/app_watch.h"
+#include "ui/crash.h"
 #include "ui/lock_face.h"
 #include "ui/numkeys.h"
 #include "ui/player.h"
@@ -17,6 +18,7 @@
 #include "ui/quick_panel.h"
 #include "ui/remote.h"
 #include "ui/screenshot.h"
+#include "ui/solo.h"
 #include "ui/suggest_bar.h"
 #include "ui/sync.h"
 #include "ui/theme.h"
@@ -78,7 +80,9 @@ void keypad_hook(lv_indev_t* indev, lv_indev_data_t* data) {
     // its keys never reach handle_key, but the LCD can still be saved.
     if (new_press && data->key == kKeyPrintScreen && Shell::get().handed_off() && !power().screen_off())
         Shell::get().screenshot();
-    if (new_press && power().on_key(lv_tick_get())) {
+    // In an app's own process the home screen behind it keeps the power
+    // state (screen off, dimming, lock): it sees the same keys.
+    if (new_press && !Shell::get().solo() && power().on_key(lv_tick_get())) {
         g_swallowed = true;
     } else if (new_press && lock_face_shown()) {   // locked: Tab unlocks; no key does anything else
         if (data->key == LV_KEY_NEXT) lock_face_hide();
@@ -244,19 +248,48 @@ void Shell::start(lv_indev_t* keypad, bool tour) {
     lv_obj_remove_flag(blank_, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_flag(blank_, LV_OBJ_FLAG_HIDDEN);
 
-    power().start();
-    go_home();
-    // A new owner: the welcome tour first, instead of Home (Esc skips it).
-    // After an update: what changed, once (ui/whats_new.h).
-    if (tour && welcome_due()) {
-        pending_ = kWelcomeId;
-        whats_new_seen();   // everything is new to them; the tour says it
-    } else if (tour && whats_new_due()) {
-        pending_ = kWhatsNewId;
+    if (!solo_) {   // solo: start_solo() opens the one app
+        // Before the first app opens (and replaces it): what the last run had open.
+        unclean_ = crash::take_unclean();
+        power().start();
+        go_home();
+        // A new owner: the welcome tour first, instead of Home (Esc skips it).
+        // After an update: what changed, once (ui/whats_new.h).
+        if (tour && welcome_due()) {
+            pending_ = kWelcomeId;
+            whats_new_seen();   // everything is new to them; the tour says it
+        } else if (tour && whats_new_due()) {
+            pending_ = kWhatsNewId;
+        }
+        apply_pending();
     }
-    apply_pending();
     tick_timer_ = lv_timer_create(tick_cb, 100, this);
     update_statusbar();
+    report_unclean_start();
+}
+
+void Shell::start_solo(lv_indev_t* keypad, const std::string& id, const std::string& arg) {
+    solo_ = true;
+    solo_id_ = id;
+    // start() opens home and starts the power manager; here pending_ is the
+    // app instead, and power stays with the home screen behind us.
+    start(keypad, false);
+    pending_ = id;
+    app_arg_ = arg;
+    apply_pending();
+}
+
+// The last run stopped unexpectedly (a crash, or the watchdog): say which app
+// was open, once, and log it.
+void Shell::report_unclean_start() {
+    if (solo_) return;
+    std::string was;
+    was.swap(unclean_);
+    if (was.empty()) return;
+    crash::log(was, "ZeroShell stopped unexpectedly with this open (journalctl -u zeroshell -b says why)");
+    const AppInfo* a = app_find(was);
+    if (a) toast(std::string(a->name) + " stopped unexpectedly");
+    else if (was == "home") toast("The home screen restarted after a problem");
 }
 
 // Ubuntu's top bar: what's open on the left, date and time in the middle,
@@ -410,8 +443,15 @@ void Shell::tick_cb(lv_timer_t* t) {
     if (s->in_external() && s->external_esc_since_ &&
         lv_tick_elaps(s->external_esc_since_) > kExternalQuitMs) {
         s->external_esc_since_ = 0;
-        std::fprintf(stderr, "zeroshell: Esc held, stopping %s\n", s->app_id_.c_str());
-        hal().external_close();
+        if (s->solo_pid_ > 0) {
+            // Its own Esc-held goes home too; this is for one that froze.
+            std::fprintf(stderr, "zeroshell: Esc held, stopping %s\n", s->solo_app_.c_str());
+            s->solo_stopping_ = true;
+            solo::stop(s->solo_pid_);
+        } else {
+            std::fprintf(stderr, "zeroshell: Esc held, stopping %s\n", s->app_id_.c_str());
+            hal().external_close();
+        }
     }
     // Esc or 4 held in the camera: it should be quitting. If it's still
     // there a few seconds later, it hung on the way out.
@@ -428,7 +468,12 @@ void Shell::tick_cb(lv_timer_t* t) {
     }
     // Terminal closed (exit, or tmux detach with Ctrl+Q), camera app or
     // M5Stack app closed: take the screen back.
-    if (s->handoff_ && lv_tick_elaps(s->handoff_since_) > 1500) {
+    if (s->solo_pid_ > 0) {
+        // Stopped by us (Esc held; solo::stop collected it): not a crash.
+        std::string what;
+        solo::End end = s->solo_stopping_ ? solo::End::Clean : solo::poll(s->solo_pid_, &what);
+        if (end != solo::End::Running) s->solo_ended(end, what);
+    } else if (s->handoff_ && lv_tick_elaps(s->handoff_since_) > 1500) {
         // Nobody is looking: don't leave the sensor running with the screen off.
         if (s->handoff_camera_ && power().screen_off()) hal().camera_close();
         bool active = s->handoff_camera_     ? hal().camera_active()
@@ -573,7 +618,9 @@ void Shell::fit_app_root() {
 }
 
 void Shell::hold_lock() {
-    if (handoff_) return;   // the terminal or camera has the screen (and Tab)
+    // The terminal or camera has the screen (and Tab). In an app's own
+    // process, the home screen behind it does the locking.
+    if (handoff_ || solo_) return;
     // Tab opened the menu on the press: put it away, so the screen comes back
     // as it was.
     actions_menu_close();
@@ -595,6 +642,7 @@ void Shell::set_photo(bool on) {
 }
 
 void Shell::screenshot() {
+    if (solo_) return;   // the home screen behind saves it (the same LCD)
     std::string path = screenshot_save();
     if (handoff_) {
         // Nothing of ours is on screen to show a message: a beep instead.
@@ -619,6 +667,16 @@ void Shell::apply_pending() {
     if (pending_.empty()) return;
     std::string id;
     id.swap(pending_);
+    // An app in its own process: it opened once; anything after that (home,
+    // Esc at its first screen, another app) closes it. Another app is
+    // opened by the home screen behind it (ui/solo.h).
+    if (solo_ && app_id_ == solo_id_) {
+        if (id != "home" && id != solo_id_) solo::request_open(id, app_arg_);
+        app_arg_.clear();
+        platform_request_quit();
+        return;
+    }
+    if (!solo_) crash::opened(id);
     // In the journal (journalctl -u zeroshell): which app was open when
     // something went wrong. The device tests read it too.
     std::fprintf(stderr, "zeroshell: open %s\n", id.c_str());
@@ -647,7 +705,8 @@ void Shell::apply_pending() {
         app_arg_.clear();
         return;
     }
-    if (app_find(id)) home_opened(id);
+    if (app_find(id) && !solo_) home_opened(id);
+    if (!solo_ && solo::enabled() && app_find(id) && solo::wanted(id) && open_solo(id)) return;
     if (const AppInfo* info = app_find(id)) {
         app_id_ = id;
         // Copy what switch_to needs: an app may reload the registry.
@@ -659,6 +718,11 @@ void Shell::apply_pending() {
         return;
     }
     app_arg_.clear();
+    if (solo_) {   // the home screen says so
+        exit_code_ = solo::kCouldNotOpen;
+        platform_request_quit();
+        return;
+    }
     // Installable apps (docs/APPS.md) that aren't on this device yet.
     toast("Not installed: get it from Apps");
 }
@@ -679,6 +743,7 @@ void Shell::prepare_power_off() {
         app_id_ = "home";
         switch_to(make_launcher(), "");
     }
+    if (solo_) return;   // the GPS track and learned words are the home screen's
     track_stop();
     suggest_flush();   // the words learned in the last half minute
 }
@@ -864,6 +929,55 @@ bool Shell::open_camera() {
     power().set_handoff(true);
     screen_changed();
     return true;
+}
+
+// Start an app in its own process and hand it the screen, as for an M5Stack
+// app. The app that opened it (or home) stays here, not drawing, and is
+// what comes back.
+bool Shell::open_solo(const std::string& id) {
+    int pid = solo::spawn(id, app_arg_);
+    if (pid <= 0) return false;   // runs here instead
+    app_arg_.clear();
+    // open_app() remembered the app under it to come back to: it's still
+    // open here, so nothing to go back to.
+    if (!back_.empty() && back_.back().first == app_id_) back_.pop_back();
+    solo_pid_ = pid;
+    solo_app_ = id;
+    solo_stopping_ = false;
+    crash::opened(app_id_);   // a crash of ours now is still ours, not the app's
+    actions_menu_close();
+    actions_sheet_close();
+    number_hints_hide();
+    handoff_ = handoff_external_ = true;
+    external_esc_since_ = 0;
+    handoff_since_ = lv_tick_get();
+    power().set_handoff(true);
+    screen_changed();
+    return true;
+}
+
+void Shell::solo_ended(solo::End end, const std::string& what) {
+    std::string id = solo_app_;
+    solo_pid_ = -1;
+    solo_app_.clear();
+    solo_stopping_ = false;
+    handoff_ = handoff_external_ = false;
+    external_esc_since_ = 0;
+    power().set_handoff(false);
+    screen_changed();
+    const AppInfo* a = app_find(id);
+    std::string name = a ? a->name : id;
+    if (end == solo::End::Crashed) {
+        crash::log(id, "stopped unexpectedly in its own process (" + what + ")");
+        toast(name + " stopped unexpectedly");
+    } else if (end == solo::End::CouldNotOpen) {
+        toast("Couldn't open " + name);
+    }
+    std::string next, arg;
+    if (solo::take_request(&next, &arg)) open_app(next, arg);
+    // Opened from home: home afresh (its search cleared, the app in Recent),
+    // as after an M5Stack app. Opened from another app: that app, as it was.
+    else if (app_id_ == "home") go_home();
 }
 
 bool Shell::open_external(const std::string& command) {

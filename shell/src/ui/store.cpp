@@ -412,23 +412,18 @@ std::vector<std::string> sources() {
 }
 
 void refresh() { g_mock ? mock_start("refresh", "") : start_job("refresh"); }
-void install(const std::string& id) { g_mock ? mock_start("install", id) : start_job("install:" + id); }
+void update(const std::string& id) { g_mock ? mock_start("install", id) : start_job("update:" + id); }
 void remove(const std::string& id) { g_mock ? mock_start("remove", id) : start_job("remove:" + id); }
 void upgrade_all() { g_mock ? mock_start("upgrade", "") : start_job("upgrade"); }
 
-AddResult add_source(const std::string& source, const std::string& password) {
-    if (g_mock) {
-        if (password.empty()) return AddResult::Refused;
-        g_mock_sources.push_back(source);
-        mock_start("add-source", "");
-        return AddResult::Started;
-    }
-    // polkit lets the UI user run the other jobs without asking, but not this
-    // one (files/90-zeroos.rules): sudo it with the user's own password.
-    // -S reads the password from stdin, -k never uses a remembered one, and
-    // -p '' keeps the prompt out of the output.
+namespace {
+// polkit lets the UI user run the other jobs without asking, but not these
+// (files/90-zeroos.rules): sudo them with the user's own password.
+// -S reads the password from stdin, -k never uses a remembered one, and
+// -p '' keeps the prompt out of the output.
+AuthResult start_job_with_password(const std::string& words, const std::string& password) {
     WatchdogGrace grace;   // a wrong password takes sudo a couple of seconds
-    std::string unit = "zeroos-apps@" + unit_escape("add-source:" + source) + ".service";
+    std::string unit = "zeroos-apps@" + unit_escape(words) + ".service";
     std::string cmd = "sudo -S -k -p '' -- systemctl start --no-block " + quote(unit) + " >/dev/null 2>&1";
     struct sigaction ign {}, old {};
     ign.sa_handler = SIG_IGN;
@@ -440,7 +435,27 @@ AddResult add_source(const std::string& source, const std::string& password) {
         st = pclose(p);
     }
     sigaction(SIGPIPE, &old, nullptr);
-    return st != -1 && WIFEXITED(st) && WEXITSTATUS(st) == 0 ? AddResult::Started : AddResult::Refused;
+    return st != -1 && WIFEXITED(st) && WEXITSTATUS(st) == 0 ? AuthResult::Started : AuthResult::Refused;
+}
+}  // namespace
+
+AuthResult install(const std::string& id, const std::string& password) {
+    if (g_mock) {
+        if (password.empty()) return AuthResult::Refused;
+        mock_start("install", id);
+        return AuthResult::Started;
+    }
+    return start_job_with_password("install:" + id, password);
+}
+
+AuthResult add_source(const std::string& source, const std::string& password) {
+    if (g_mock) {
+        if (password.empty()) return AuthResult::Refused;
+        g_mock_sources.push_back(source);
+        mock_start("add-source", "");
+        return AuthResult::Started;
+    }
+    return start_job_with_password("add-source:" + source, password);
 }
 
 void remove_source(const std::string& source) {

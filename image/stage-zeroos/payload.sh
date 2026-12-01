@@ -66,6 +66,7 @@ install -m 0755 "$F/apps/m5-registry"         "$D/usr/lib/zeroos/m5-registry"
 install -m 0755 "$F/apps/m5-fixups"           "$D/usr/lib/zeroos/m5-fixups"
 install -m 0644 "$F/apps/zeroos-apps@.service" "$D/etc/systemd/system/"
 install -m 0644 "$F/apps/apps.sources"         "$D/etc/zeroos/apps.sources"
+install -m 0644 "$F/apps/own-process"         "$D/etc/zeroos/own-process"
 install -d "$D/usr/lib/zeroos/apps"
 # Signatures on updates and app lists (docs/UPDATE.md, "Signatures"): the
 # checker, which key signs what, and the public keys (none until one is made
@@ -81,6 +82,13 @@ install -m 0755 "$F/update/zeroos-update"      "$D/usr/bin/zeroos-update"
 install -m 0644 "$F/update/zeroos-update.service" "$F/update/zeroos-update-check.service" \
                                                "$D/etc/systemd/system/"
 install -m 0644 "$F/update/update.conf"        "$D/etc/zeroos/update.conf"
+# Debian's security updates, by themselves (docs/UPDATE.md): on from the
+# image and from this update, through the timer's link below.
+install -m 0755 "$F/security/zeroos-security-updates" "$D/usr/bin/zeroos-security-updates"
+install -m 0644 "$F/security/zeroos-security-updates.service" "$F/security/zeroos-security-updates.timer" \
+                                               "$D/etc/systemd/system/"
+install -d "$D/etc/systemd/system/timers.target.wants"
+ln -sf ../zeroos-security-updates.timer "$D/etc/systemd/system/timers.target.wants/zeroos-security-updates.timer"
 # First login: choose a new password while the image's default is still set.
 # The marker and the sshd setting that switch this on are made by the image
 # build only (01-run.sh), so an update never turns it on for a device.
