@@ -8,6 +8,12 @@
 # (what they will notice, not how it was done). Two to five lines; leave out
 # docs and anything nobody sees. shell/tests/whats_new_test.cpp checks it.
 
+0.9.12
+- Installing an app now asks for your password. Updating apps you already have doesn't.
+- Debian security updates install by themselves, at most once a day, never on a low battery.
+- AI, Browser, Libretro and outside apps run on their own: if one crashes, Home stays up.
+- After a crash, ZeroOS tells you which app stopped.
+
 0.9.11
 - Mesh keeps the radio on after a restart, and hands it back to MeshZero when Mesh is off.
 - The key bar at the bottom reads right: Q no longer looks like O.
