@@ -6,6 +6,7 @@
 
 #include "lvgl.h"
 #include "ui/app.h"
+#include "ui/solo.h"
 
 namespace zs {
 
@@ -15,6 +16,13 @@ public:
     // the keypad so the shell sees every key before LVGL does.
     // `tour`: open the welcome tour first, if it is due (ui/welcome.h).
     void start(lv_indev_t* keypad, bool tour = true);
+    // "zeroshell --solo <id>" (ui/solo.h): this process runs that one app,
+    // and quits when it closes. The home screen behind it does the rest
+    // (power, lock, Recent).
+    void start_solo(lv_indev_t* keypad, const std::string& id, const std::string& arg);
+    bool solo() const { return solo_; }
+    // Exit code for main(): solo::kCouldNotOpen if the app isn't here.
+    int exit_code() const { return exit_code_; }
 
     void open_app(const std::string& id);
     void open_app(const std::string& id, const std::string& arg);
@@ -120,6 +128,18 @@ private:
     std::string app_open_arg_;        // what the open app was opened with
     std::string app_arg_;   // shell_open_app(id, arg): read once by the app
     lv_group_t* group_ = nullptr;
+
+    // Apps in their own process (ui/solo.h).
+    bool open_solo(const std::string& id);   // the home screen starts one
+    void solo_ended(solo::End end, const std::string& what);   // ...and takes the screen back
+    void report_unclean_start();             // ui/crash.h
+    bool solo_ = false;          // this process is "zeroshell --solo"
+    std::string solo_id_;        // ...for this app
+    int exit_code_ = 0;
+    int solo_pid_ = -1;          // the home screen: the app process with the screen
+    std::string solo_app_;       // ...and which app it is
+    bool solo_stopping_ = false; // we stopped it (Esc held): not a crash
+    std::string unclean_;        // open when the last run stopped unexpectedly
 };
 
 std::unique_ptr<App> make_launcher();

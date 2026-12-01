@@ -66,6 +66,7 @@ install -m 0755 "$F/apps/m5-registry"         "$D/usr/lib/zeroos/m5-registry"
 install -m 0755 "$F/apps/m5-fixups"           "$D/usr/lib/zeroos/m5-fixups"
 install -m 0644 "$F/apps/zeroos-apps@.service" "$D/etc/systemd/system/"
 install -m 0644 "$F/apps/apps.sources"         "$D/etc/zeroos/apps.sources"
+install -m 0644 "$F/apps/own-process"         "$D/etc/zeroos/own-process"
 install -d "$D/usr/lib/zeroos/apps"
 # Signatures on updates and app lists (docs/UPDATE.md, "Signatures"): the
 # checker, which key signs what, and the public keys (none until one is made

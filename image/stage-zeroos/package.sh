@@ -226,7 +226,7 @@ fi
 POSTINST
 chmod 0755 "$STAGE/DEBIAN/postinst"
 # The files people edit: an update leaves their copies alone.
-printf '%s\n' /etc/zeroos/update.conf /etc/zeroos/apps.sources > "$STAGE/DEBIAN/conffiles"
+printf '%s\n' /etc/zeroos/update.conf /etc/zeroos/apps.sources /etc/zeroos/own-process > "$STAGE/DEBIAN/conffiles"
 
 mkdir -p "$OUT"
 DEB="zeroos_${VERSION}_${ARCH}.deb"

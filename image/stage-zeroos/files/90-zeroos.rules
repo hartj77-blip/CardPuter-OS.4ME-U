@@ -13,21 +13,42 @@ function zeroosUiUser() {
     return zeroosUser;
 }
 
+// Apps in their own process (shell/src/ui/solo.h) run with no_new_privs set,
+// and so does everything they start. They get none of what changes the
+// system: no app installs or removals, no ZeroOS updates, no Wi-Fi changes,
+// no clock, no power off. Starting and stopping the units listed below
+// (Dock, Bluetooth...) stays allowed. Read from /proc: if it can't be read,
+// the caller counts as sandboxed.
+function zeroosSandboxed(subject) {
+    try {
+        var v = polkit.spawn(["/usr/bin/awk", "/^NoNewPrivs:/ { print $2 }", "/proc/" + subject.pid + "/status"]);
+        return v.trim() != "0";
+    } catch (e) {
+        return true;
+    }
+}
+
 polkit.addRule(function(action, subject) {
     var user = zeroosUiUser();
     if (subject.user != user) return;
-    if (action.id.indexOf("org.freedesktop.NetworkManager.") == 0 ||
+    // Looked up only when the answer would be yes (it runs a program).
+    var known = null;
+    function sandboxed() {
+        if (known === null) known = zeroosSandboxed(subject);
+        return known;
+    }
+    if ((action.id.indexOf("org.freedesktop.NetworkManager.") == 0 ||
         action.id == "org.freedesktop.login1.power-off" ||
         action.id == "org.freedesktop.login1.power-off-multiple-sessions" ||
         action.id == "org.freedesktop.login1.reboot" ||
-        action.id == "org.freedesktop.login1.reboot-multiple-sessions") {
+        action.id == "org.freedesktop.login1.reboot-multiple-sessions") && !sandboxed()) {
         return polkit.Result.YES;
     }
     // Settings > Date & time: the clock, its time zone, and whether the time
     // comes from the internet. Not set-local-rtc (the hardware clock stays in UTC).
-    if (action.id == "org.freedesktop.timedate1.set-time" ||
+    if ((action.id == "org.freedesktop.timedate1.set-time" ||
         action.id == "org.freedesktop.timedate1.set-timezone" ||
-        action.id == "org.freedesktop.timedate1.set-ntp") {
+        action.id == "org.freedesktop.timedate1.set-ntp") && !sandboxed()) {
         return polkit.Result.YES;
     }
     // Dock mode: ZeroShell starts and stops the desktop on the HDMI monitor.
@@ -35,10 +56,11 @@ polkit.addRule(function(action, subject) {
     // bluetooth.service: bluetoothd runs only while Bluetooth is on or in use
     // (docs/PERFORMANCE.md); this user can already switch the radio itself.
     var units = ["zeroos-dock.service", "zeroos-terminal.service", "tailscaled.service", "bluetooth.service",
-                 "syncthing@" + user + ".service", "meshtasticd.service", "meshzero.service", "zeroos-mesh-lan.service", "zeroos-usb-stick.service",
-                 "zeroos-update.service", "zeroos-update-check.service"];
+                 "syncthing@" + user + ".service", "meshtasticd.service", "meshzero.service", "zeroos-mesh-lan.service", "zeroos-usb-stick.service"];
+    var updates = ["zeroos-update.service", "zeroos-update-check.service"];
     if (action.id == "org.freedesktop.systemd1.manage-units" &&
-        units.indexOf(action.lookup("unit")) >= 0) {
+        (units.indexOf(action.lookup("unit")) >= 0 ||
+         (updates.indexOf(action.lookup("unit")) >= 0 && !sandboxed()))) {
         return polkit.Result.YES;
     }
     // The Apps app: zeroos-apps@<job>.service installs and removes apps
@@ -50,7 +72,7 @@ polkit.addRule(function(action, subject) {
     // installed. The instance is systemd-escaped, so "-" is "\x2d" in it.
     var unit = action.lookup("unit") || "";
     if (action.id == "org.freedesktop.systemd1.manage-units" &&
-        unit.indexOf("zeroos-apps@") == 0 && unit.slice(-8) == ".service") {
+        unit.indexOf("zeroos-apps@") == 0 && unit.slice(-8) == ".service" && !sandboxed()) {
         var job = unit.slice(12, -8);
         if (job == "refresh" || job == "upgrade") return polkit.Result.YES;
         var prefixes = ["update:", "remove:", "remove\\x2dsource:", "source\\x2dup:", "source\\x2ddown:"];

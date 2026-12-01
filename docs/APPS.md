@@ -97,8 +97,9 @@ don't. Behind the scenes, polkit lets the home screen run those jobs without a p
 `update:<id>` job refuses an app that isn't installed. Apps starts the other two with `sudo`,
 which reads your password from a pipe, never from the command line.
 
-**Trust.** An app runs with the same access as the home screen, and installing one runs its
-package's scripts as root. The SHA-256 in the index only proves the download is complete; the
+**Trust.** An app runs with the same access as the home screen, unless it runs in its own
+process ([below](#apps-in-their-own-process)), and installing one runs its package's scripts as
+root. The SHA-256 in the index only proves the download is complete; the
 index comes from the same place. This project's two sources sign their index with ZeroOS's
 release key, and an unsigned or wrongly signed one is refused ([UPDATE.md, "Signatures"](UPDATE.md#signatures)). Only add sources you trust.
 
@@ -112,6 +113,35 @@ Other checks on every install:
   (`signed-by=/usr/share/keyrings/zeroos-app-<id>.gpg` or `.asc`), and nothing in it may switch
   apt's checks off (`trusted=yes`, `allow-insecure` and the like). Otherwise the app isn't
   installed.
+
+## Apps in their own process
+
+Most apps are modules loaded into ZeroShell, the home screen. A few run in a process of their
+own instead: a second ZeroShell (`zeroshell --solo <id>`) that loads only that app and draws on
+the same screen while the home screen waits behind it, as it does for M5Stack's apps. Nothing
+looks different. What changes:
+
+- **A crash closes only that app.** The home screen stays up, says "*App* stopped
+  unexpectedly", and adds a line to `~/.local/state/zeroos/crashes.log`. Holding Esc for 3
+  seconds stops one that froze.
+- **It's sandboxed.** The process and everything it starts run with `no_new_privs`, so they
+  can't gain privileges (`sudo`, setuid programs). polkit refuses such processes what changes
+  the system: installing, updating or removing apps, ZeroOS updates, Wi-Fi, the clock, power
+  off and restart (`image/stage-zeroos/files/90-zeroos.rules`). Starting the few services apps
+  need (the Dock, Bluetooth) still works.
+- **Memory runs out: it goes first.** It has the usual priority and out-of-memory score, not
+  the home screen's, so earlyoom and the kernel pick it before the home screen.
+
+Which apps: the list in `/etc/zeroos/own-process`, one app id a line. By default AI, Browser,
+Libretro (its emulator cores are native code from elsewhere) and `other-sources`: every app
+from a source other than this project's two. Edit the file to add or take out apps (updates
+keep your copy); it is read each time an app opens. Media, Jellyfin and Maps are not on it,
+because their music and GPS track carry on after you leave them, which only works inside the
+home screen. An app in its own process that opens another (Settings, Files) closes, and the
+home screen opens the other one.
+
+Not in the browser simulator or the PC builds: there, every app runs in one process.
+`shell/tests/device/solo_test.py` tests it with the fake screen and keyboard.
 
 ## M5Stack's app store
 
