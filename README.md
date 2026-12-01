@@ -35,6 +35,24 @@ builds on.
 - [The emulator's repository](https://github.com/hartj77-blip/emu-cardputer-os.4me-u)
 - [M5Stack's app store on ZeroOS: compatibility checklist](docs/M5-APPS.md)
 
+<table>
+<tr>
+<td align="center"><a href="https://hartj77-blip.github.io/emu-cardputer-os.4me-u/"><img src="docs/screens/home.png" width="260" alt="Home screen: Type to search, 1 to 7 open pinned apps"></a><br><b>Home screen</b><br>Type to search, 1 to 7 open pinned apps</td>
+<td align="center"><a href="https://github.com/hartj77-blip/CardPuter-Apps.4ME-U/blob/main/apps/jellyfin/README.md"><img src="docs/screens/jellyfin.png" width="260" alt="Jellyfin client: Your music, movies and shows"></a><br><b>Jellyfin client</b><br>Your music, movies and shows</td>
+<td align="center"><a href="https://github.com/hartj77-blip/CardPuter-Apps.4ME-U/blob/main/apps/remote/README.md"><img src="docs/screens/remote.png" width="260" alt="Remote: Tailscale and Headscale client"></a><br><b>Remote</b><br>Tailscale and Headscale client</td>
+</tr>
+<tr>
+<td align="center"><a href="https://github.com/hartj77-blip/CardPuter-Apps.4ME-U/blob/main/apps/media/README.md"><img src="docs/screens/media.png" width="260" alt="Media: A classic MP3 player look, with skins"></a><br><b>Media</b><br>A classic MP3 player look, with skins</td>
+<td align="center"><a href="https://github.com/hartj77-blip/CardPuter-Apps.4ME-U/blob/main/apps/camera/README.md"><img src="docs/screens/camera.png" width="260" alt="DigiCam: A 2000s point-and-shoot camera"></a><br><b>DigiCam</b><br>A 2000s point-and-shoot camera</td>
+<td align="center"><a href="https://github.com/hartj77-blip/CardPuter-Apps.4ME-U/blob/main/apps/pihole/README.md"><img src="docs/screens/pihole.png" width="260" alt="Pi-hole: Ad blocking for your whole network"></a><br><b>Pi-hole</b><br>Ad blocking for your whole network</td>
+</tr>
+</table>
+
+The home screen and five of the 30 apps you can install, taken in the
+[browser simulator](https://hartj77-blip.github.io/emu-cardputer-os.4me-u/), so the hardware and
+server numbers are made up. [More screenshots](https://github.com/hartj77-blip/CardPuter-Apps.4ME-U#a-look-at-the-apps)
+are in the apps repository.
+
 **New to ZeroOS? Watch the 7-minute video.** It goes from a blank microSD card to a working
 Cardputer Zero: downloading and checking the image, writing it with Raspberry Pi Imager, what the
 first boot looks like, the welcome tour, getting online, and everyday use. The on-screen parts are
