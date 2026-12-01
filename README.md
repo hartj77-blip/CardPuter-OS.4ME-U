@@ -10,7 +10,9 @@ the pocket computer with a keyboard, a 320x170 screen and a Raspberry Pi CM0 ins
 Under the hood it's Debian Linux (Raspberry Pi OS trixie, arm64). On top is a home screen built
 for that tiny screen and keyboard: no mouse, no touch, everything from the keys. It comes with the
 basics (Settings, Update, Apps, plus Terminal, Files and Dock) and you install the rest
-from the device when you want them.
+from the device when you want them: among them a **Jellyfin client** for your own music, movies
+and shows, a **Tailscale and Headscale client** to reach your devices from anywhere, a music player,
+a camera, a universal IR remote and tools for a software-defined radio.
 
 It only runs on the Cardputer Zero. The original Cardputer and the Cardputer ADV have an ESP32
 inside, not a Raspberry Pi, and can't run it.
@@ -449,13 +451,13 @@ separate package with its own version, so updating one app never touches another
 | Compass | Compass and spirit level |
 | System | CPU, memory, storage and temperature |
 | Media | Music from the SD card, USB drives and server shares, in a classic MP3-player look, with other looks to switch to (T) |
-| Jellyfin | Music, movies and shows from your Jellyfin server ([guide](docs/JELLYFIN.md)) |
+| Jellyfin | A Jellyfin client: music, movies and shows from your Jellyfin server, on the Cardputer or a TV ([guide](docs/JELLYFIN.md)) |
 | Recorder | Voice notes: record, play back, rename, delete |
 | DigiCam | The camera, as a 2000s point-and-shoot: photos up to 8 MP with scene modes, colour effects, self-timer and date stamp, movies with sound, playback, and a QR reader that can join Wi-Fi. Needs a model with a camera ([guide](docs/CAMERA.md)) |
 | IR Remote | Universal remote with about 4,500 remotes for TVs, projectors, AC units and more, and it can learn from your own remotes ([guide](docs/IR.md)) |
 | Dock | Full desktop on an HDMI monitor: browser, video player, terminal, file manager ([guide](docs/DOCK.md)) |
 | Desktop | Remote desktop to a PC or Mac (RDP or VNC), on the small screen or a monitor |
-| Remote | Tailscale: reach your other devices, SSH, file sharing ([guide](docs/REMOTE.md)) |
+| Remote | A Tailscale and Headscale client: reach your other devices, SSH, remote desktop, file sharing with Taildrop ([guide](docs/REMOTE.md)) |
 | Sync | Keep notes, documents and recordings in sync with Syncthing ([guide](docs/SYNC.md)) |
 | Tether | Get online through your phone over Wi-Fi, USB or Bluetooth ([guide](docs/TETHER.md)) |
 | Router | Plug in a laptop and send its traffic through a Tailscale exit node |
