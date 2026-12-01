@@ -63,6 +63,11 @@ sed -i -e 's/console=serial0,[0-9]* *//' -e 's/console=ttyS0,[0-9]* *//' -e 's/c
 # framebuffer, which is the LCD. Without it the LCD is black until ZeroShell
 # starts, minutes on a first boot. 90-zeroos.udev covers a monitor at boot.
 sed -i -e 's/ *fbcon=map:[^ ]*//' -e 's/ quiet//' "$CMDLINE_TXT"
+# loglevel=3: the boot text shows systemd's progress, not kernel errors that
+# are harmless here, like M5's sound card driver saying "ASoC: driver name
+# too long". They are still in the log (dmesg, journalctl -k). The
+# package's postinst adds the same for updated devices.
+grep -q 'loglevel=' "$CMDLINE_TXT" || sed -i '1 s/$/ loglevel=3/' "$CMDLINE_TXT"
 grep -q '^enable_uart=' "$CONFIG_TXT" && sed -i 's/^enable_uart=.*/enable_uart=1/' "$CONFIG_TXT" || echo 'enable_uart=1' >> "$CONFIG_TXT"
 # Boot at full CPU speed. ZeroShell sets the governor for the chosen power
 # profile as soon as it starts (ui/power.cpp), so this only lasts the boot.

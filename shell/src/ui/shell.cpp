@@ -155,6 +155,20 @@ const char* battery_symbol(int pct) {
     if (pct >= 15) return LV_SYMBOL_BATTERY_1;
     return LV_SYMBOL_BATTERY_EMPTY;
 }
+
+// A one-line text box whose inside is shorter than a line of text scrolls
+// up and down as you type. Make the top and bottom padding whatever leaves
+// exactly room for one line, centred, for any box height and font.
+void fit_one_line_box(lv_event_t* e) {
+    lv_obj_t* ta = static_cast<lv_obj_t*>(lv_event_get_target(e));
+    if (!lv_textarea_get_one_line(ta)) return;
+    int32_t line = lv_font_get_line_height(lv_obj_get_style_text_font(ta, LV_PART_MAIN));
+    int32_t room = lv_obj_get_height(ta) - 2 * lv_obj_get_style_border_width(ta, LV_PART_MAIN) - line;
+    int32_t top = room > 0 ? room / 2 : 0;
+    int32_t bottom = room > 0 ? room - top : 0;
+    if (lv_obj_get_style_pad_top(ta, LV_PART_MAIN) != top) lv_obj_set_style_pad_top(ta, top, 0);
+    if (lv_obj_get_style_pad_bottom(ta, LV_PART_MAIN) != bottom) lv_obj_set_style_pad_bottom(ta, bottom, 0);
+}
 }  // namespace
 
 Shell& Shell::get() {
@@ -178,6 +192,9 @@ void Shell::start(lv_indev_t* keypad, bool tour) {
     // fixed-height one-line box shorter inside than a line of text. LVGL then
     // scrolled it down and back up on every key, and the text bounced. 8 is
     // what the theme gives at 130 dpi, so the simulator looks the same.
+    // A one-line box also gets fit_one_line_box: 8 px still left a 34 px box
+    // 2 px short of a line, and a password box, whose text changes again when
+    // the typed letter turns into a dot, moved on every key.
     lv_display_t* disp = lv_display_get_default();
     lv_theme_t* th = lv_theme_default_init(disp, c(kAccent), c(kAccent), true, &zs_font_12);
     static lv_theme_t mono;
@@ -205,6 +222,7 @@ void Shell::start(lv_indev_t* keypad, bool tour) {
                 lv_obj_add_style(o, &lit, LV_STATE_FOCUSED);
             } else if (lv_obj_check_type(o, &lv_textarea_class)) {
                 lv_obj_add_style(o, &field, 0);
+                lv_obj_add_event_cb(o, fit_one_line_box, LV_EVENT_SIZE_CHANGED, nullptr);
             }
         });
     }

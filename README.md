@@ -171,7 +171,9 @@ You need a microSD card and a computer to write it from. Every step below is als
    - **SSH**: on, with a password or (better) your public key.
 4. Put the card in the Cardputer and switch it on. The first boot takes a few minutes, because the
    card's filesystem is grown to fill the card and Imager's settings are applied. Boot text is
-   shown on the screen while it runs.
+   shown on the screen while it runs; leave it be, the welcome tour comes up by itself when it's
+   done. The boot text shows systemd's progress, not kernel errors (`loglevel=3`): those are in
+   `dmesg`.
 5. The first screen is a short welcome tour of the keys: Enter turns the page, Esc goes back a
    page (on the first page it asks whether to skip the tour). Its last page sets up Wi-Fi and the time zone, and opens Apps. To
    see it again later, type `tour` on the home screen.
@@ -634,7 +636,9 @@ on a PC, in a browser and in CI, with simulated hardware behind them.
    desktop, so most of the GPU's memory goes back to Linux).
 2. The kernel starts with the CPU governor on `performance` for the boot only, the Wi-Fi region
    set from the image's country, and the console left on, so boot text shows on the LCD instead
-   of a black screen.
+   of a black screen. `loglevel=3` keeps kernel errors that are harmless here (M5's sound card
+   driver prints "ASoC: driver name too long" on every boot) off the screen; `dmesg` still has
+   them.
 3. systemd loads the LCD's driver chain first, in order (`/etc/modules-load.d/zeroos-lcd.conf`:
    I2C bus, M5's IO expander, backlight, SPI bus, M5's panel driver). Left to udev, the LCD came
    up about 15 seconds into the boot, behind every other device.
