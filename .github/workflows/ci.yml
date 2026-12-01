@@ -38,6 +38,7 @@ jobs:
           shell/tools/modules-test.sh build/modules
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
+          retention-days: 3
           name: screenshots
           path: build/screenshots
 
@@ -81,6 +82,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
+          retention-days: 3
           name: device-test-screens
           path: build/device-screens
 
@@ -129,6 +131,7 @@ jobs:
         run: web/build.sh build/zeroos-simulator.html
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
+          retention-days: 3
           name: zeroos-simulator-html
           path: build/zeroos-simulator.html
 
@@ -150,6 +153,7 @@ jobs:
           aarch64-linux-gnu-strip --strip-unneeded build/device/apps/*.so
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
+          retention-days: 3
           name: zeroshell-arm64
           path: build/device/zeroshell
       # The update package (docs/UPDATE.md): send it to a device with
@@ -174,11 +178,13 @@ jobs:
         run: image/apps/build.sh build/device/apps build/apps
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
+          retention-days: 3
           name: zeroos-package
           path: build/update/
       # Every installable app and zeroos-apps.index (docs/APPS.md): try one on
       # a device with: sudo zeroos-apps install-file zeroos-app-<id>_*.deb
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
+          retention-days: 3
           name: zeroos-apps
           path: build/apps/
