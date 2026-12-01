@@ -1,0 +1,16 @@
+# Debian's security updates, by themselves (docs/UPDATE.md). Started by
+# zeroos-security-updates.timer; the script decides whether it's due.
+[Unit]
+Description=ZeroOS: install Debian security updates
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/zeroos-security-updates
+TimeoutStartSec=1h
+Nice=19
+IOSchedulingClass=idle
+# The script ignores SIGTERM while dpkg installs (so does dpkg, which
+# inherits that): a shutdown waits up to this long for it to finish.
+TimeoutStopSec=15min

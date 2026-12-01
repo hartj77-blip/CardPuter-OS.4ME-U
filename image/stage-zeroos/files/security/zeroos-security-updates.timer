@@ -1,0 +1,12 @@
+# Check for Debian's security updates every 6 hours (from 15 minutes after
+# boot); the job itself installs at most once a day.
+[Unit]
+Description=ZeroOS: Debian security updates
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=6h
+RandomizedDelaySec=20min
+
+[Install]
+WantedBy=timers.target

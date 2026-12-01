@@ -338,8 +338,10 @@ for yours. [How word suggestions work](#how-word-suggestions-work) has the detai
 
 ### Installing apps
 
-Open **Apps**, pick one and press **Enter**: it downloads, installs what it needs and appears on
-the home screen. **Update all** at the top of the list (or Ctrl + U) updates everything. The list
+Open **Apps**, pick one and press **Enter**, then type your password (the one you log in with)
+and Enter again: it downloads, installs what it needs and appears on the home screen. Installing
+asks every time, because an app's install scripts run as root; updating, removing and **Update
+all** don't. **Update all** at the top of the list (or Ctrl + U) updates everything. The list
 includes [M5Stack's app store](docs/APPS.md#m5stacks-app-store) too (marked M5): about 190
 community apps made for M5's launcher, which ZeroOS opens full screen (hold Esc for 3 seconds to
 leave one). The [apps repository](https://github.com/hartj77-blip/CardPuter-Apps.4ME-U#how-to) has
@@ -1172,9 +1174,11 @@ things without a password:
   Bluetooth is on or in use), the user's
   `syncthing@` instance, `meshtasticd`, `zeroos-mesh-lan` (Mesh's **Allow phones**),
   `zeroos-usb-stick`, `zeroos-update`, `zeroos-update-check`, and these `zeroos-apps@<job>`
-  jobs: refresh, upgrade, install, remove, and removing or reordering a source. Adding a source
-  is not on the list: it decides what may run as root, so Apps asks for your password and starts
-  it through `sudo`. `image/tests/polkit-test.sh` checks the rule.
+  jobs: refresh, upgrade (every installed app), update (one app that is already installed),
+  remove, and removing or reordering a source. Installing an app and adding a source are not on
+  the list: an app's install scripts run as root, and a source decides what can be installed, so
+  Apps asks for your password and starts those jobs through `sudo`. `image/tests/polkit-test.sh`
+  checks the rule.
 
 The root side of each of those is a script you can read: `zeroos-update` for updates,
 `zeroos-apps` for apps (which checks the job it's given itself), and `power-perms`, which only
@@ -1194,13 +1198,22 @@ yourself aren't signed, and are only checked against their SHA-256. Releases onl
 actions pinned to exact commits.
 
 Apps. An installed app runs inside ZeroShell with the same access as the home screen, and
-installing one runs its package's scripts as root. Like updates, this project's app indexes are signed with
+installing one runs its package's scripts as root, so installing asks for your password every
+time. Like updates, this project's app indexes are signed with
 the release key, and each package must match the SHA-256 in the index. Only add sources you trust; adding one
 asks for your password. Apps never installs an older version over a newer one, and an app's own
 apt repository must be checked against the app's key. Apps from M5Stack's store are reviewed by
 M5Stack's community repository, not by this project; ZeroOS checks that each download is the
 file M5's list names, that it's marked reviewed, and that it can't replace or remove a package
 that didn't come from M5's store ([docs/APPS.md](docs/APPS.md#m5stacks-app-store)).
+
+Debian's security updates. `zeroos-security-updates.timer` checks every 6 hours and, at most once
+a day, installs the updates from Debian's security archive (`Debian-Security`) and nothing else:
+not Debian's other updates, Raspberry Pi's packages, ZeroOS or the apps. It skips a run while the
+battery is under 40% and not charging, or while Apps or Update is busy; it never removes a
+package, keeps configuration files you edited, and doesn't restart the device.
+`sudo zeroos-security-updates now` runs it straight away and `zeroos-security-updates status`
+says what the last run did ([docs/UPDATE.md](docs/UPDATE.md#debian-security-updates)).
 
 Network. The Mesh app's web client and API (Meshtastic has no login for them) answer only the
 device and your tailnet until you choose **Allow phones**. Bluetooth re-pairing a device it
@@ -1240,7 +1253,7 @@ anything merges.
 | Device build with a fake screen and keyboard | Builds the real device version for the CI machine, runs it with a file standing in for the LCD and a pipe standing in for the keyboard, sends the exact key codes M5's driver sends, and checks the screen and what was typed into Notes, including a word finished with Tab | Broken key translation, typing that drops letters, word suggestions that don't appear or type the wrong thing, a device build that won't start |
 | Open every app with the keyboard | The same, opening every app from the home screen, once with simulated hardware and once with the real hardware layer on a machine with no Cardputer hardware | An app that hangs or crashes when its hardware or tools are missing |
 | Install every app for real | In a Debian trixie arm64 container with Raspberry Pi's repository added, installs every app with the real apt, side by side, then removes each and checks nothing is left | A dependency that doesn't exist, two apps that clash, files left behind |
-| Device build (arm64) | Cross-compiles for the Cardputer, runs the update, app-installer (signatures included), M5Stack app fix-up, Bluetooth config and polkit rule tests, and builds the update package and every app package | A broken update or installer, a polkit rule that lets too much through, a package that won't build |
+| Device build (arm64) | Cross-compiles for the Cardputer, runs the update, app-installer (signatures included), M5Stack app fix-up, Bluetooth config, polkit rule and security update tests, and builds the update package and every app package | A broken update or installer, a polkit rule that lets too much through, a package that won't build |
 | Browser simulator | Builds the WebAssembly version | Code that only builds on Linux |
 
 The unit tests (`shell/tests/`) cover key translation, IR code encoding and Flipper file parsing,
@@ -1295,7 +1308,7 @@ image/
   version.sh              version from git
   stage-zeroos/           the image stage: 01-run.sh, payload.sh (every file ZeroOS owns), files/
   apps/                   app package descriptions (.pkg) and make-app-deb.sh
-  tests/                  update, installer, Bluetooth config and polkit rule tests
+  tests/                  update, installer, Bluetooth config, polkit rule and security update tests
 cmake/                    the arm64 cross-compile toolchain file
 tools/push-update.sh      send a build to a Cardputer over SSH
 tools/signing-key.sh      make the release key that signs updates and app lists (docs/UPDATE.md)

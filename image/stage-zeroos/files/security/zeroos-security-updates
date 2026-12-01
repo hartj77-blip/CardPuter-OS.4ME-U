@@ -1,0 +1,116 @@
+#!/bin/bash
+# zeroos-security-updates: install Debian's security updates by themselves
+# (docs/UPDATE.md, "Debian security updates"). zeroos-security-updates.timer
+# runs it every few hours; it does the work at most once a day.
+#
+#   zeroos-security-updates          run if it's due (the timer)
+#   zeroos-security-updates now      run now, whatever the time and battery
+#   zeroos-security-updates status   when it last ran and what it did
+#
+# Only packages whose new version comes from Debian's security archive
+# (label Debian-Security) are upgraded; apt may pull in what they need, but
+# never removes anything. Raspberry Pi's packages, ZeroOS and the apps are
+# left alone: those update through Update and Apps. Configuration files
+# someone has edited are kept. Nothing restarts the device.
+#
+# Debian's apt-daily timers stay off (docs/PERFORMANCE.md): this does only
+# the one job, at low priority, and not on a low battery.
+set -u
+
+RUN_DIR=${ZEROOS_SEC_RUN:-/run/zeroos}
+STATE=${ZEROOS_SEC_STATE:-/var/lib/zeroos/security-updates}
+POWER=${ZEROOS_SEC_POWER:-/sys/class/power_supply}
+EVERY=${ZEROOS_SEC_EVERY:-72000}        # seconds between runs that worked (20 h)
+MIN_BATTERY=${ZEROOS_SEC_MIN_BATTERY:-40}   # percent, when not charging
+
+log() { echo "zeroos-security-updates: $*" >&2; }
+
+# note <result> <text>: what the last run did, for "status" and Settings.
+note() {
+    mkdir -p "$(dirname "$STATE")" || return 0
+    printf 'when=%s\nresult=%s\nmessage=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" > "$STATE.tmp" &&
+        mv -f "$STATE.tmp" "$STATE"
+    log "$1: $2"
+}
+
+# On battery and below MIN_BATTERY: wait for the charger.
+battery_low() {
+    local b st cap
+    for b in "$POWER"/*; do
+        [ "$(cat "$b/type" 2>/dev/null)" = Battery ] || continue
+        st=$(cat "$b/status" 2>/dev/null)
+        cap=$(cat "$b/capacity" 2>/dev/null)
+        [ "$st" = Discharging ] && [[ $cap =~ ^[0-9]+$ ]] && [ "$cap" -lt "$MIN_BATTERY" ] && return 0
+    done
+    return 1
+}
+
+due() {
+    local last
+    [ -f "$STATE" ] && grep -qx 'result=done' "$STATE" || return 0
+    last=$(stat -c %Y "$STATE" 2>/dev/null) || return 0
+    [ $(( $(date +%s) - last )) -ge "$EVERY" ]
+}
+
+# The packages apt would upgrade from Debian's security archive. In apt's
+# dry run each line reads "Inst <pkg> [<old>] (<new> <label>:<version>/<suite> [<arch>])".
+security_packages() {
+    apt-get -s -o Debug::NoLocking=1 upgrade 2>/dev/null |
+        awk '$1 == "Inst" && / Debian-Security:[^ ]*\/[^ ]*-security[ ,)]/ { print $2 }' | sort -u
+}
+
+run() {
+    mkdir -p "$RUN_DIR" || exit 1
+    # Apps and Update use the package system too: take their lock, so none of
+    # us meets the others half way. Busy now: try again at the next timer.
+    exec 9> "$RUN_DIR/apps.lock"
+    flock -n 9 || { log "Apps or Update is busy; trying later"; exit 0; }
+    touch "$RUN_DIR/security-updates.running"
+    trap 'rm -f "$RUN_DIR/security-updates.running"' EXIT
+    export DEBIAN_FRONTEND=noninteractive
+    # A run cut short (power off mid-install) is finished first.
+    if ! dpkg --force-confold --force-confdef --configure -a >&2; then
+        apt-get -f install -y -o Dpkg::Options::=--force-confold >&2 ||
+            { note failed "The package system needs repair: sudo dpkg --configure -a"; exit 1; }
+    fi
+    if ! apt-get update -o Acquire::Retries=3 >&2; then
+        note offline "Couldn't reach Debian; trying again later"
+        exit 0
+    fi
+    local pkgs n
+    pkgs=$(security_packages)
+    if [ -z "$pkgs" ]; then
+        note done "Up to date"
+        return 0
+    fi
+    n=$(echo "$pkgs" | wc -l)
+    log "installing $n: $(echo $pkgs)"
+    # A shutdown now would leave packages half installed: let it wait
+    # (TimeoutStopSec in the service).
+    trap '' TERM
+    # shellcheck disable=SC2086
+    if apt-get install -y --only-upgrade --no-remove --no-install-recommends \
+            -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
+            -o Acquire::Retries=3 $pkgs >&2; then
+        note done "Installed $n security update(s): $(echo $pkgs)"
+    else
+        note failed "Some security updates did not install; trying again later"
+        exit 1
+    fi
+}
+
+case "${1:-}" in
+    "")
+        [ "$(id -u)" = 0 ] || { log "needs root"; exit 1; }
+        due || { log "ran less than $((EVERY / 3600)) h ago"; exit 0; }
+        if battery_low; then log "battery below $MIN_BATTERY% and not charging; trying later"; exit 0; fi
+        run ;;
+    now)
+        [ "$(id -u)" = 0 ] || { log "needs root (try: sudo zeroos-security-updates now)"; exit 1; }
+        run ;;
+    status)
+        if [ -r "$STATE" ]; then cat "$STATE"; else echo "result=never"; fi ;;
+    *)
+        sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+        exit 1 ;;
+esac

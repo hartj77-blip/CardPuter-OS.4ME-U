@@ -196,6 +196,8 @@ if [ -d /run/systemd/system ]; then
     # Memory tuning (docs/PERFORMANCE.md) applies now, not at the next reboot.
     sysctl -q -p /etc/sysctl.d/90-zeroos-memory.conf || true
     systemd-tmpfiles --create /etc/tmpfiles.d/zeroos-memory.conf 2>/dev/null || true
+    # Debian's security updates: the timer runs from now, not the next boot.
+    systemctl start zeroos-security-updates.timer 2>/dev/null || true
     # New settings take effect now, not at the next reboot.
     case $changed in *etc/default/earlyoom*) systemctl try-restart earlyoom.service || true ;; esac
     # Once, when the options were first set: connected Bluetooth devices
