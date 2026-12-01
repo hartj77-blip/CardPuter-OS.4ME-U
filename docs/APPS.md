@@ -36,7 +36,7 @@ list is more than 6 hours old. Type to find an app.
 
 | Key | |
 | --- | --- |
-| Enter | an app's page: **Install**, **Update**, **Open**, **Remove** (Remove asks first) |
+| Enter | an app's page: **Install** (asks for your password), **Update**, **Open**, **Remove** (Remove asks first) |
 | Source row (top) | Left / Right shows only one source's apps (**All**, then each source, M5Stack's store as **M5Stack**); Tab > S does the same |
 | Tab > U | update every app that has a newer version |
 | Tab > R | look for new apps now |
@@ -89,12 +89,13 @@ Any other repository that publishes the same files works too: add it in
 **Apps > Tab > P > Add a GitHub repo**, or add a line to `/etc/zeroos/apps.sources` (an `owner/repo`,
 or any `https://` address that serves the index).
 
-Adding a source asks for your password (the one you log in with). A source decides what runs as
-root on the device, so it is the one thing in Apps that needs it. Installing, updating, removing
-and reordering don't: they only use sources that are already on the list. Behind the scenes,
-polkit lets the home screen run those jobs without a password, but not `add-source`
-(`image/stage-zeroos/files/90-zeroos.rules`). Apps starts that job with `sudo`, which reads your
-password from a pipe, never from the command line.
+Installing an app and adding a source ask for your password (the one you log in with), every
+time. Installing runs the app's package scripts as root, and a source decides what can be
+installed. Updating an app that is already installed, **Update all**, removing and reordering
+don't. Behind the scenes, polkit lets the home screen run those jobs without a password, but not
+`install` or `add-source` (`image/stage-zeroos/files/90-zeroos.rules`); the password-free
+`update:<id>` job refuses an app that isn't installed. Apps starts the other two with `sudo`,
+which reads your password from a pipe, never from the command line.
 
 **Trust.** An app runs with the same access as the home screen, and installing one runs its
 package's scripts as root. The SHA-256 in the index only proves the download is complete; the
@@ -225,7 +226,8 @@ Apps app (ZeroShell)  --systemctl start-->  zeroos-apps@install:media.service  (
   repository of their own (Remote: Tailscale; Mesh: Meshtastic) carry its list file and key;
   `zeroos-apps` puts those in place before asking apt for the rest.
 - **zeroos-apps** (`image/stage-zeroos/files/apps/zeroos-apps`) does the work as root, started
-  through `zeroos-apps@<job>.service` (polkit lets the UI user start those). It writes the merged
+  through `zeroos-apps@<job>.service` (polkit lets the UI user start those, except installing
+  an app and adding a source, which go through `sudo` with the user's password). It writes the merged
   catalog to `/var/lib/zeroos/apps/catalog` and progress to `/run/zeroos/apps.status`.
 
 ### How the home screen finds new apps

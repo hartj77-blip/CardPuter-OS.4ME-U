@@ -4,6 +4,7 @@
 #   zeroos-apps list                    what's on offer and what's installed
 #   zeroos-apps refresh                 fetch the app lists from every source
 #   zeroos-apps install <id>            download an app and install it (or update it)
+#   zeroos-apps update <id>             update an app that is already installed
 #   zeroos-apps remove <id>             remove an app and the extras it brought
 #   zeroos-apps upgrade                 update every installed app that has a newer version
 #   zeroos-apps install-file X.deb      install an app package that is already here
@@ -97,7 +98,13 @@ need_root() {
 setup() {
     mkdir -p "$RUN_DIR" "$STATE_DIR" "$CACHE" || exit 1
     exec 9> "$RUN_DIR/apps.lock"
-    flock -n 9 || { echo "zeroos-apps: another job is running" >&2; exit 1; }
+    if ! flock -n 9; then
+        # Debian's security updates (zeroos-security-updates) hold the lock
+        # while apt runs: wait for them rather than fail.
+        [ -e "$RUN_DIR/security-updates.running" ] || { echo "zeroos-apps: another job is running" >&2; exit 1; }
+        status installing 0 "Waiting for security updates to finish"
+        flock -w "${ZEROOS_APPS_SECURITY_WAIT:-1800}" 9 || fail "Security updates are still installing. Try again later"
+    fi
     export DEBIAN_FRONTEND=noninteractive
 }
 
@@ -722,6 +729,19 @@ fetch_and_install() {
     rm -f -- "${CACHE:?}/${file:?}"
 }
 
+# Only an app that is already on: the Apps app runs this without a password
+# (files/90-zeroos.rules), so it must never put on a new one. Installing a
+# new app takes the user's password.
+update_app() {
+    local id=$1
+    [[ $id =~ ^[a-z0-9][a-z0-9-]*$ ]] || fail "No such app: $id"
+    if is_m5 "$id" && [ ! -r "$M5_DIR/$id" ]; then
+        fail "$id is not installed: install it first"
+    fi
+    [ -n "$(installed_version "$id")" ] || fail "$id is not installed: install it first"
+    install_app "$id"
+}
+
 remove_app() {
     local id=$1
     [[ $id =~ ^[a-z0-9][a-z0-9-]*$ ]] || fail "No such app: $id"
@@ -880,6 +900,7 @@ job() {
     case $action in
         refresh) refresh ;;
         install) app=$arg; install_app "$arg" ;;
+        update) app=$arg; update_app "$arg" ;;
         remove) app=$arg; remove_app "$arg" ;;
         upgrade) upgrade_all ;;
         add-source) add_source "$arg" ;;
@@ -906,7 +927,7 @@ case "${1:-}" in
         setup
         job "$1"
         ;;
-    install|remove|add-source|remove-source|source-up|source-down)
+    install|update|remove|add-source|remove-source|source-up|source-down)
         need_root "$1"
         [ -n "${2:-}" ] || { echo "usage: zeroos-apps $1 <name>" >&2; exit 1; }
         setup

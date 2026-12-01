@@ -54,14 +54,16 @@ std::vector<std::string> sources();
 
 // These start a job and return at once; watch status().
 void refresh();
-void install(const std::string& id);   // also upgrades
+void update(const std::string& id);   // an installed app only
 void remove(const std::string& id);
 void upgrade_all();
-// Adding a source decides what may run as root, so it takes the user's
-// password: the job is started through sudo, which reads the password from a
-// pipe (never the command line). Started, or the password was refused.
-enum class AddResult { Started, Refused };
-AddResult add_source(const std::string& source, const std::string& password);
+// Installing an app runs its install scripts as root, and adding a source
+// decides what may be installed, so both take the user's password: the job is
+// started through sudo, which reads the password from a pipe (never the
+// command line). Started, or the password was refused.
+enum class AuthResult { Started, Refused };
+AuthResult install(const std::string& id, const std::string& password);
+AuthResult add_source(const std::string& source, const std::string& password);
 void remove_source(const std::string& source);
 // Move a source one place up (-1) or down (+1). Higher sources win when two
 // offer the same app.

@@ -42,17 +42,18 @@ polkit.addRule(function(action, subject) {
         return polkit.Result.YES;
     }
     // The Apps app: zeroos-apps@<job>.service installs and removes apps
-    // (docs/APPS.md). zeroos-apps checks the job itself. Only jobs that work
-    // with the sources already listed: adding a source decides what may run
-    // as root, so it needs the user's password (the Apps app asks for it and
-    // starts that job through sudo). The instance is systemd-escaped, so "-"
-    // is "\x2d" in it.
+    // (docs/APPS.md). zeroos-apps checks the job itself. Only jobs that put
+    // nothing new on the device: installing an app runs its install scripts
+    // as root, and adding a source decides what may be installed, so both
+    // need the user's password (the Apps app asks for it and starts those
+    // jobs through sudo). "update:" only updates an app that is already
+    // installed. The instance is systemd-escaped, so "-" is "\x2d" in it.
     var unit = action.lookup("unit") || "";
     if (action.id == "org.freedesktop.systemd1.manage-units" &&
         unit.indexOf("zeroos-apps@") == 0 && unit.slice(-8) == ".service") {
         var job = unit.slice(12, -8);
         if (job == "refresh" || job == "upgrade") return polkit.Result.YES;
-        var prefixes = ["install:", "remove:", "remove\\x2dsource:", "source\\x2dup:", "source\\x2ddown:"];
+        var prefixes = ["update:", "remove:", "remove\\x2dsource:", "source\\x2dup:", "source\\x2ddown:"];
         for (var i = 0; i < prefixes.length; i++) {
             if (job.indexOf(prefixes[i]) == 0 && job.length > prefixes[i].length) return polkit.Result.YES;
         }

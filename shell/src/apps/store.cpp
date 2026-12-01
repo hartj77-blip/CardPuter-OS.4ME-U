@@ -71,6 +71,10 @@ public:
     }
 
     bool on_back() override {
+        if (page_ == Page::Password && pw_for_ == PwFor::Install) {
+            show_details();
+            return true;
+        }
         if (page_ == Page::Add || page_ == Page::Password) {
             show_sources();
             return true;
@@ -89,6 +93,7 @@ public:
 
 private:
     enum class Page { List, Details, Sources, Add, Password };
+    enum class PwFor { Source, Install };   // what the password page is for
 
     bool online() {
         NetStatus n = hal().net();
@@ -195,9 +200,11 @@ private:
         if (st_.state == store::Status::Done) {
             std::string who = name_of(st_.app);
             if (st_.action == "install") shell_toast(who + " is installed");
+            else if (st_.action == "update") shell_toast(who + " is updated");
             else if (st_.action == "remove") shell_toast(who + " is removed");
             else if (st_.action == "upgrade") shell_toast("Apps updated");
-            if (st_.action == "install" || st_.action == "remove" || st_.action == "upgrade") {
+            if (st_.action == "install" || st_.action == "update" || st_.action == "remove" ||
+                st_.action == "upgrade") {
                 app_registry_reload();
                 if (app_modules_stale()) {
                     shell_toast("Restarting to finish the update");
@@ -205,7 +212,10 @@ private:
                 }
             }
         }
-        defer(page_ == Page::Add || page_ == Page::Password ? Page::Sources : page_);
+        Page back = page_;
+        if (page_ == Page::Add || page_ == Page::Password)
+            back = page_ == Page::Password && pw_for_ == PwFor::Install ? Page::Details : Page::Sources;
+        defer(back);
     }
 
     // Rebuild a page after the current event handler returns.
@@ -409,8 +419,8 @@ private:
         std::string id = e->id, app_name = e->name;
         std::vector<Action> acts = {{"Select", 0, "Enter", nullptr}};
         if (!installed && !e->version.empty())
-            acts.push_back({"Install", 'i', nullptr, [this, id] { start([id] { store::install(id); }); }});
-        if (e->update()) acts.push_back({"Update", 'u', nullptr, [this, id] { start([id] { store::install(id); }); }});
+            acts.push_back({"Install", 'i', nullptr, [this, id] { ask_install(id); }});
+        if (e->update()) acts.push_back({"Update", 'u', nullptr, [this, id] { start([id] { store::update(id); }); }});
         if (installed && app_find(id)) acts.push_back({"Open", 'o', nullptr, [id] { shell_open_app(id); }});
         if (installed) {
             Action rm{"Remove", 'd', nullptr, [this, id] { start([id] { store::remove(id); }); }};
@@ -422,14 +432,13 @@ private:
         if (!installed && !e->version.empty())
             button(LV_SYMBOL_DOWNLOAD "  Install", true, [](lv_event_t* ev) {
                 auto* s = static_cast<StoreApp*>(lv_event_get_user_data(ev));
-                std::string id = s->sel_id_;
-                s->start([id] { store::install(id); });
+                s->ask_install(s->sel_id_);
             });
         if (e->update())
             button(LV_SYMBOL_REFRESH "  Update", true, [](lv_event_t* ev) {
                 auto* s = static_cast<StoreApp*>(lv_event_get_user_data(ev));
                 std::string id = s->sel_id_;
-                s->start([id] { store::install(id); });
+                s->start([id] { store::update(id); });
             });
         if (installed && app_find(e->id))
             button(LV_SYMBOL_PLAY "  Open", !e->update(), [](lv_event_t* ev) {
@@ -548,16 +557,36 @@ private:
             return;
         }
         self->new_source_ = src;
+        self->pw_for_ = PwFor::Source;
         self->defer(Page::Password);
     }
 
-    // Adding a source decides what runs as root (its apps' install scripts),
-    // so it takes the user's password, like sudo would. The other jobs don't.
+    // Installing a new app: its install scripts run as root, so ask for the
+    // password first. Updating an app that is already installed doesn't.
+    void ask_install(const std::string& id) {
+        if (busy()) {
+            shell_toast("Busy: wait for the current job");
+            return;
+        }
+        if (!online()) {
+            shell_toast("Not online: join Wi-Fi first");
+            return;
+        }
+        new_app_ = id;
+        pw_for_ = PwFor::Install;
+        defer(Page::Password);
+    }
+
+    // Installing an app and adding a source decide what runs as root (install
+    // scripts), so they take the user's password, like sudo would. Updating,
+    // removing and the other jobs don't.
     void show_password() {
         clear();
         page_ = Page::Password;
-        shell_set_actions({{"Add", 0, "Enter", nullptr}, {"Back", 0, "Esc", nullptr}});
-        lv_obj_t* t = label(root_, "Your password, to add a source", &zs_font_14);
+        bool inst = pw_for_ == PwFor::Install;
+        shell_set_actions({{inst ? "Install" : "Add", 0, "Enter", nullptr}, {"Back", 0, "Esc", nullptr}});
+        lv_obj_t* t = label(root_, inst ? "Your password, to install an app" : "Your password, to add a source",
+                            &zs_font_14);
         lv_obj_set_pos(t, 10, 6);
         ta_ = lv_textarea_create(root_);
         lv_textarea_set_one_line(ta_, true);
@@ -569,9 +598,10 @@ private:
         lv_obj_set_style_border_color(ta_, c(kAccent), 0);
         lv_obj_add_event_cb(ta_, on_password, LV_EVENT_READY, this);
         shell_add_focus(ta_);
-        lv_obj_t* h = label(root_, ("Adding " + store::source_label(new_source_) +
-                                    ". Its apps will be able to run anything on this device.").c_str(),
-                            &zs_font_12, kWarn);
+        std::string what = inst ? "Installing " + name_of(new_app_) + ". It will be able to run anything on this device."
+                                : "Adding " + store::source_label(new_source_) +
+                                      ". Its apps will be able to run anything on this device.";
+        lv_obj_t* h = label(root_, what.c_str(), &zs_font_12, kWarn);
         lv_obj_set_width(h, kScreenW - 20);
         lv_label_set_long_mode(h, LV_LABEL_LONG_WRAP);
         lv_obj_set_pos(h, 10, 68);
@@ -585,18 +615,19 @@ private:
             shell_toast("Type your password");
             return;
         }
-        std::string src = self->new_source_;
-        store::AddResult r = store::AddResult::Refused;
-        bool started = self->start([&] { r = store::add_source(src, pw); });
+        bool inst = self->pw_for_ == PwFor::Install;
+        std::string target = inst ? self->new_app_ : self->new_source_;
+        store::AuthResult r = store::AuthResult::Refused;
+        bool started = self->start([&] { r = inst ? store::install(target, pw) : store::add_source(target, pw); });
         std::fill(pw.begin(), pw.end(), '\0');
         if (!started) return;
-        if (r != store::AddResult::Started) {
+        if (r != store::AuthResult::Started) {
             self->watching_ = false;
             self->wait_ = 0;
             shell_toast("Wrong password");
             return;
         }
-        self->defer(Page::Sources);
+        self->defer(inst ? Page::Details : Page::Sources);
     }
 
     lv_obj_t* root_ = nullptr;
@@ -610,6 +641,8 @@ private:
     std::string sel_id_;
     std::string sel_source_;
     std::string new_source_;                  // being added: waits for the password
+    std::string new_app_;                     // being installed: waits for the password
+    PwFor pw_for_ = PwFor::Source;
     std::string src_filter_;                  // the list shows only this source's apps ("" = all)
     std::vector<std::string> shown_sources_;  // the sources the Source row offers
     bool focus_source_row_ = false;           // the filter just changed: keep the Source row focused   // the source just moved, to keep it highlighted

@@ -1,8 +1,8 @@
 #!/bin/bash
 # The polkit rule (files/90-zeroos.rules) run in node with a stand-in polkit:
-# the UI user may run the Apps jobs that use the sources already listed, but
-# not add a source (that decides what runs as root), and nobody else gets
-# anything.
+# the UI user may run the Apps jobs that put nothing new on the device, but
+# not install an app or add a source without a password (both decide what
+# runs as root), and nobody else gets anything.
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 command -v node >/dev/null || { echo "polkit-test: needs node" >&2; exit 1; }
@@ -31,14 +31,14 @@ function expect(what, got, want) {
     if (got === want) console.log("ok   " + what);
     else { console.log("FAIL " + what + ": " + got + ", wanted " + want); fails++; }
 }
-for (const job of ["refresh", "upgrade", "install:media", "remove:media",
+for (const job of ["refresh", "upgrade", "update:media", "remove:media",
                    "remove-source:someone/apps", "source-up:m5stack", "source-down:someone/apps"])
     expect("pi may run " + job, decide("pi", M, unit(job)), "yes");
-for (const job of ["add-source:someone/apps", "add-source:https://example.com/x", "add-source:m5stack",
+for (const job of ["install:media", "install:m5-hello", "update:", "add-source:someone/apps", "add-source:https://example.com/x", "add-source:m5stack",
                    "refreshx", "install:", "add\\x2dsource:x", "evil", ""])
     expect("pi may not run '" + job + "' unasked", decide("pi", M, unit(job)), "default");
 expect("raw add-source unit", decide("pi", M, "zeroos-apps@add\\x2dsource:a-b.service"), "default");
-expect("another user can't install", decide("mallory", M, unit("install:media")), "default");
+expect("another user can't update", decide("mallory", M, unit("update:media")), "default");
 expect("pi may start the Terminal", decide("pi", M, "zeroos-terminal.service"), "yes");
 expect("pi may let phones reach Mesh", decide("pi", M, "zeroos-mesh-lan.service"), "yes");
 expect("pi may start and stop bluetoothd", decide("pi", M, "bluetooth.service"), "yes");
