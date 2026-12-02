@@ -161,6 +161,12 @@ if [ -f "$CMDLINE" ] && ! grep -q 'simplefb_driver_init' "$CMDLINE"; then
     fi
     changed="$changed /boot/firmware/cmdline.txt"
 fi
+# Kernel errors off the boot text from the next boot (same line as 01-run.sh):
+# M5's sound card driver prints "ASoC: driver name too long" on every boot.
+if [ -f "$CMDLINE" ] && ! grep -q 'loglevel=' "$CMDLINE"; then
+    sed -i '1 s/$/ loglevel=3/' "$CMDLINE"
+    changed="$changed /boot/firmware/cmdline.txt"
+fi
 # PipeWire runs while there is sound, not from boot (docs/PERFORMANCE.md):
 # whatever plays, records or sets the volume starts it through its socket,
 # and ZeroShell stops it when nothing has used it for a while. So its

@@ -13,6 +13,7 @@
 - Debian security updates install by themselves, at most once a day, never on a low battery.
 - AI, Browser, Libretro and outside apps run on their own: if one crashes, Home stays up.
 - After a crash, ZeroOS tells you which app stopped.
+- Text no longer jumps up and down as you type in a password or other text box.
 
 0.9.11
 - Mesh keeps the radio on after a restart, and hands it back to MeshZero when Mesh is off.
