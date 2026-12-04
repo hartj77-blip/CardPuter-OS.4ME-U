@@ -35,6 +35,14 @@ ExecStartPre=+/usr/lib/zeroos/power-perms
 # The image lingers "pi"; after a rename that file names no one, so linger
 # whoever uid 1000 is now (keeps PipeWire up between logins).
 ExecStartPre=-+/bin/sh -c 'loginctl enable-linger "$(id -nu 1000)"'
+# Plymouth (the boot splash program, which comes back with Dock's desktop
+# packages) is started from the initramfs whatever the kernel command line
+# says, and its units that would make it quit are masked. Left running, it
+# holds tty1, keeps putting it back in text mode, and draws the kernel's
+# messages over the UI in its own blue text (seen on a Cardputer: Bluetooth
+# errors scrolling over Car). Tell it to quit before we take the console.
+# plymouth.enable=0 on the kernel command line stops it starting at all.
+ExecStartPre=-+/bin/sh -c 'command -v plymouth >/dev/null && timeout 10 plymouth quit; true'
 ExecStart=/usr/bin/zeroshell
 Restart=always
 RestartSec=1

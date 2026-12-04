@@ -68,6 +68,12 @@ sed -i -e 's/ *fbcon=map:[^ ]*//' -e 's/ quiet//' "$CMDLINE_TXT"
 # too long". They are still in the log (dmesg, journalctl -k). The
 # package's postinst adds the same for updated devices.
 grep -q 'loglevel=' "$CMDLINE_TXT" || sed -i '1 s/$/ loglevel=3/' "$CMDLINE_TXT"
+# plymouth.enable=0: Debian's initramfs starts plymouthd on every boot, with
+# or without "splash", and nothing stops it here (its units are masked
+# below). It then holds tty1 and draws kernel messages over ZeroShell.
+# zeroshell.service also tells a running one to quit. The package's postinst
+# adds the same for updated devices.
+grep -q 'plymouth.enable=' "$CMDLINE_TXT" || sed -i '1 s/$/ plymouth.enable=0/' "$CMDLINE_TXT"
 grep -q '^enable_uart=' "$CONFIG_TXT" && sed -i 's/^enable_uart=.*/enable_uart=1/' "$CONFIG_TXT" || echo 'enable_uart=1' >> "$CONFIG_TXT"
 # Boot at full CPU speed. ZeroShell sets the governor for the chosen power
 # profile as soon as it starts (ui/power.cpp), so this only lasts the boot.
@@ -117,8 +123,8 @@ apt-get purge -y plymouth 2>/dev/null || true
 # packages bring a login screen, a boot splash and background services that
 # would fight ZeroShell for the screen or cost RAM (446 MB): mask them first,
 # so their install scripts can't start or enable them. Plymouth comes back
-# (rpd-common needs it) but stays masked, and there's no "splash" on the
-# kernel command line. Tested on a Cardputer Zero (2026-11-25): about 300 MB
+# (rpd-common needs it) but stays masked, and plymouth.enable=0 on the
+# kernel command line keeps the initramfs from starting it. Tested on a Cardputer Zero (2026-11-25): about 300 MB
 # of disk; about 155-205 MB of RAM left while docked.
 systemctl mask lightdm.service plymouth-start.service plymouth-read-write.service \
     plymouth-quit.service plymouth-quit-wait.service plymouth-halt.service \

@@ -1116,7 +1116,9 @@ in [Updates](docs/UPDATE.md).
 What that stage changes, with the reason for each written next to it in the script:
 
 - Removes the armhf architecture (apt was twice as slow), the nexmon Wi-Fi driver (it breaks the
-  onboard Wi-Fi) and Plymouth.
+  onboard Wi-Fi) and Plymouth, the boot splash program. Plymouth comes back with Dock's desktop
+  packages, so it is also switched off on the kernel command line (`plymouth.enable=0`) and told to
+  quit when ZeroShell starts: left running, it drew the kernel's messages over the home screen.
 - Disables services a pocket computer doesn't need: daily apt and man-db jobs, filesystem scrubs,
   network wait-online, the EEPROM updater (the CM0 has no EEPROM), ModemManager, Raspberry Pi
   Connect, triggerhappy, rsyslog, the old swap file service, rpcbind and raspi-config's

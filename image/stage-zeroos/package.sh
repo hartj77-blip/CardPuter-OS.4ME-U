@@ -167,6 +167,13 @@ if [ -f "$CMDLINE" ] && ! grep -q 'loglevel=' "$CMDLINE"; then
     sed -i '1 s/$/ loglevel=3/' "$CMDLINE"
     changed="$changed /boot/firmware/cmdline.txt"
 fi
+# Plymouth doesn't start from the next boot (same line as 01-run.sh): left
+# running it holds tty1 and draws kernel messages over ZeroShell.
+# zeroshell.service tells the one running now to quit.
+if [ -f "$CMDLINE" ] && ! grep -q 'plymouth.enable=' "$CMDLINE"; then
+    sed -i '1 s/$/ plymouth.enable=0/' "$CMDLINE"
+    changed="$changed /boot/firmware/cmdline.txt"
+fi
 # PipeWire runs while there is sound, not from boot (docs/PERFORMANCE.md):
 # whatever plays, records or sets the volume starts it through its socket,
 # and ZeroShell stops it when nothing has used it for a while. So its

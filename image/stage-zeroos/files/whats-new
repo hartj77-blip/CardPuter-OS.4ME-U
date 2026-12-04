@@ -16,7 +16,7 @@
 - Starting up no longer shows kernel error messages on the screen.
 - Text no longer jumps up and down as you type in a password or other text box.
 - Bluetooth says why a device won't connect: out of reach, or it has forgotten us.
-- If console text ever covers the screen, Home takes the screen back in a second.
+- No more blue system text over the screen: the boot splash program no longer keeps running.
 
 0.9.11
 - Mesh keeps the radio on after a restart, and hands it back to MeshZero when Mesh is off.
