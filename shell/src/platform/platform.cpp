@@ -387,20 +387,27 @@ void platform_console_handoff(bool away) {
 }
 
 // The console must never show while the home screen has the screen. Seen on
-// a Cardputer: a black screen of console text (the Bluetooth service
-// starting) over the UI, which stayed until the power was cut, with ZeroShell
-// still running underneath. A console in text mode draws every line written
-// to it (systemd's "Starting...", the kernel) and blanks the panel after ten
-// idle minutes; LVGL only redraws what changes, so the text stays. If tty1
-// is not in graphics mode, put it back, wake the panel, and have everything
-// drawn again. The reason is logged: the journal then says what happened.
+// a Cardputer: the kernel's Bluetooth errors in blue text over the UI, and a
+// black screen of text that stayed until the power was cut, with ZeroShell
+// still running underneath. That was Plymouth, left running from the
+// initramfs: it put tty1 back in text mode every few seconds and drew the
+// kernel's messages itself (zeroshell.service now tells it to quit). A
+// console in text mode also draws every line written to it and blanks the
+// panel after ten idle minutes; LVGL only redraws what changes, so the text
+// stays. Whatever does it: if tty1 is not in graphics mode, put it back,
+// wake the panel, and have everything drawn again, and say so in the journal.
 bool platform_reclaim_console() {
     if (!isatty(0)) return false;
     bool took = false;
     static bool refused = false;   // it would not go back: said once, not every second
     int mode = KD_GRAPHICS;
     if (!refused && ioctl(0, KDGETMODE, &mode) == 0 && mode != KD_GRAPHICS) {
-        std::fprintf(stderr, "zeroshell: the console was in text mode (it draws over the UI): back to graphics\n");
+        // Something that keeps doing it (Plymouth left running did, every
+        // few seconds) must not fill the journal: the first few, then now and then.
+        static unsigned times = 0;
+        if (++times <= 3 || times % 300 == 0)
+            std::fprintf(stderr, "zeroshell: the console was in text mode (it draws over the UI): back to graphics%s\n",
+                         times == 3 ? " (it keeps happening: is plymouthd running?)" : "");
         // While it is still a text console: undo its screen blanking.
         char unblank = TIOCL_UNBLANKSCREEN;
         ioctl(0, TIOCLINUX, &unblank);

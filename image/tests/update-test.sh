@@ -67,6 +67,19 @@ postinst > "$T/pi.out"
 tail -1 "$R/etc/default/earlyoom" | grep -qx "# mine" && ok "postinst: edited file kept" || bad "postinst: edited file overwritten"
 tail -1 "$R/etc/default/earlyoom.zeroos-new" | grep -qx "# new" && ok "postinst: new version alongside" || bad "postinst: no .zeroos-new"
 tail -1 "$R/etc/default/zz-test" | grep -qx "# new" && ok "postinst: unedited file updated" || bad "postinst: unedited file not updated"
+# The kernel command line of a device from an older image (this one from a
+# Cardputer, where Plymouth ran from the initramfs and drew over ZeroShell):
+# Plymouth is switched off and kernel errors kept off the console, once.
+mkdir -p "$R/boot/firmware"
+echo "console=tty1 root=PARTUUID=fd385792-02 rootfstype=ext4 fsck.repair=yes rootwait cfg80211.ieee80211_regdom=US initcall_blacklist=simplefb_driver_init quiet" > "$R/boot/firmware/cmdline.txt"
+postinst > "$T/pi.out"
+[ "$(wc -l < "$R/boot/firmware/cmdline.txt")" = 1 ] && grep -q ' plymouth\.enable=0' "$R/boot/firmware/cmdline.txt" &&
+    grep -q ' loglevel=3' "$R/boot/firmware/cmdline.txt" && grep -q '^changed:.*cmdline.txt' "$T/pi.out" &&
+    ok "postinst: Plymouth off and kernel errors off the console, on one line" || bad "postinst: cmdline: $(cat "$R/boot/firmware/cmdline.txt")"
+postinst > "$T/pi.out"
+[ "$(grep -o 'plymouth.enable=' "$R/boot/firmware/cmdline.txt" | wc -l)" = 1 ] && grep -qx "changed:" "$T/pi.out" &&
+    ok "postinst: the command line is edited once" || bad "postinst: cmdline again: $(cat "$T/pi.out")"
+rm -rf "$R/boot"
 # Terminal, Files and Dock became apps: an update brings them back (once);
 # a new install (the image) preinstalls them instead.
 A=$R/var/lib/zeroos/apps
