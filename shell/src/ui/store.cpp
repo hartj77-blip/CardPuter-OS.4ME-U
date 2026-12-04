@@ -3,8 +3,10 @@
 #include "ui/store.h"
 
 #include <dirent.h>
-#include <signal.h>
+#if defined(__linux__) && !defined(__EMSCRIPTEN__)
 #include <sys/prctl.h>
+#endif
+#include <signal.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 
@@ -462,19 +464,29 @@ void wipe(std::string& s) {
     s.shrink_to_fit();
 }
 
+// Non-dumpable: no ptrace or /proc/<pid>/mem for other programs running as
+// this user, and no core file. Linux only (not the browser simulator).
+void set_dumpable(bool on) {
+#if defined(__linux__) && !defined(__EMSCRIPTEN__)
+    prctl(PR_SET_DUMPABLE, on ? 1 : 0, 0, 0, 0);
+#else
+    (void)on;
+#endif
+}
+
 void forget() {
     if (!g_pw_held) return;
     wipe(g_pw);
     g_pw_held = false;
     g_pw_until = 0;
-    prctl(PR_SET_DUMPABLE, 1, 0, 0, 0);
+    set_dumpable(true);
 }
 
 void remember(const std::string& password) {
     int keep = password_keep_s();
     if (keep == 0) return;
     forget();
-    prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
+    set_dumpable(false);
     g_pw = password;
     g_pw_held = true;
     g_pw_until = keep > 0 ? mono_now() + keep : 0;
