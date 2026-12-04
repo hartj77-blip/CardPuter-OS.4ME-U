@@ -23,6 +23,10 @@ void platform_set_low_power(bool on);
 // forever), so it goes back to text mode while the Terminal has the screen.
 // No-op except on the device.
 void platform_console_handoff(bool away);
+// The console showing over the home screen (tty1 back in text mode): take
+// the screen back. True if it had to, and then everything must be drawn
+// again. Not while the Terminal has the screen. No-op except on the device.
+bool platform_reclaim_console();
 // Ctrl was tapped and waits for the next key (status bar shows it).
 bool platform_ctrl_pending();
 

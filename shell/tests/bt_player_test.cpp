@@ -77,6 +77,22 @@ int main() {
     check(method_for(Key::Next, false), "Next", "next");
     check(method_for(Key::Previous, false), "Previous", "previous");
 
+    // What bluetoothctl 5.82 prints when a connect fails.
+    auto why = [](const std::string& out) {
+        switch (connect_failure(out)) {
+            case ConnectFail::KeyMissing: return "key";
+            case ConnectFail::Unreachable: return "unreachable";
+            default: return "other";
+        }
+    };
+    check(why("Attempting to connect to D4:68:AA:3E:D4:C0\n"
+              "Failed to connect: org.bluez.Error.Failed br-connection-key-missing\n"),
+          "key", "the phone forgot us");
+    check(why("Failed to connect: org.bluez.Error.Failed le-connection-key-missing\n"), "key", "the same, Bluetooth LE");
+    check(why("Failed to connect: org.bluez.Error.Failed br-connection-page-timeout\n"), "unreachable", "no answer");
+    check(why("Failed to connect: org.bluez.Error.Failed br-connection-profile-unavailable\n"), "other", "another reason");
+    check(why(""), "other", "bluetoothctl said nothing");
+
     if (g_failed) return 1;
     std::printf("bt_player_test: ok\n");
     return 0;

@@ -2145,7 +2145,22 @@ private:
             bt_drop_strangers(before, address);
         }
         if (!ok) {
-            error = "Paired, but it didn't connect";
+            switch (btplayer::connect_failure(out)) {
+                case btplayer::ConnectFail::KeyMissing:
+                    // The other side has forgotten us: the pairing saved here
+                    // can never connect again. Drop it, so pairing starts
+                    // afresh (for a phone: Car's "Add a phone").
+                    std::fprintf(stderr, "zeroshell: %s has no pairing with us any more: forgetting it\n",
+                                 address.c_str());
+                    run("bluetoothctl remove " + address);
+                    error = "It has forgotten this Cardputer. Pair it again";
+                    break;
+                case btplayer::ConnectFail::Unreachable:
+                    error = "Can't reach it. Is its Bluetooth on, and is it nearby?";
+                    break;
+                default:
+                    error = "Paired, but it didn't connect";
+            }
             return false;
         }
         return true;

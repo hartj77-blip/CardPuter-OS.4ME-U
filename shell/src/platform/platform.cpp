@@ -11,6 +11,9 @@
 #include <linux/fb.h>
 #include <linux/input.h>
 #include <linux/kd.h>
+#include <linux/tiocl.h>
+#include <linux/vt.h>
+#include <sys/sysmacros.h>
 #endif
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -58,6 +61,7 @@ int platform_run_script(const std::string&) {
 
 void platform_set_low_power(bool) {}
 void platform_console_handoff(bool) {}
+bool platform_reclaim_console() { return false; }
 bool platform_ctrl_pending() { return false; }
 void platform_request_quit() {}
 
@@ -378,6 +382,56 @@ void platform_console_handoff(bool away) {
     }
 }
 
+// The console must never show while the home screen has the screen. Seen on
+// a Cardputer: a black screen of console text (the Bluetooth service
+// starting) over the UI, which stayed until the power was cut, with ZeroShell
+// still running underneath. A console in text mode draws every line written
+// to it (systemd's "Starting...", the kernel) and blanks the panel after ten
+// idle minutes; LVGL only redraws what changes, so the text stays. If tty1
+// is not in graphics mode, put it back, wake the panel, and have everything
+// drawn again. The reason is logged: the journal then says what happened.
+bool platform_reclaim_console() {
+    if (!isatty(0)) return false;
+    bool took = false;
+    int mode = KD_GRAPHICS;
+    if (ioctl(0, KDGETMODE, &mode) == 0 && mode != KD_GRAPHICS) {
+        std::fprintf(stderr, "zeroshell: the console was in text mode (it draws over the UI): back to graphics\n");
+        // While it is still a text console: undo its screen blanking.
+        char unblank = TIOCL_UNBLANKSCREEN;
+        ioctl(0, TIOCLINUX, &unblank);
+        tty_graphics(true);
+        took = true;
+    }
+    // Something turned the console's keyboard back on (console-setup does,
+    // when a keyboard is plugged in or a Bluetooth remote connects): keys
+    // would pile up in tty1 again.
+    int kb = K_OFF;
+    if (!took && ioctl(0, KDGKBMODE, &kb) == 0 && kb != K_OFF) {
+        std::fprintf(stderr, "zeroshell: the console's keyboard was back on: off again\n");
+        ioctl(0, KDSKBMODE, K_OFF);
+    }
+    // Another console in front (not Dock's, which shows on the monitor): say
+    // so once, for the journal. Nothing here switches consoles but the
+    // Terminal and Dock services.
+    static int reported = 0;
+    struct stat sb {};
+    vt_stat vt {};
+    if (fstat(0, &sb) == 0 && major(sb.st_rdev) == 4 && ioctl(0, VT_GETSTATE, &vt) == 0) {
+        int ours = int(minor(sb.st_rdev));
+        if (vt.v_active != ours && vt.v_active != reported)
+            std::fprintf(stderr, "zeroshell: console %d is in front, not ours (%d)\n", int(vt.v_active), ours);
+        reported = vt.v_active == ours ? 0 : vt.v_active;
+    }
+    if (took && !g_fb_path.empty()) {
+        int fd = open(g_fb_path.c_str(), O_RDWR | O_CLOEXEC);
+        if (fd >= 0) {
+            ioctl(fd, FBIOBLANK, FB_BLANK_UNBLANK);
+            close(fd);
+        }
+    }
+    return took;
+}
+
 void platform_set_low_power(bool on) {
     // Screen off: stop the 30 Hz keyboard and redraw timers so the CPU can
     // stay idle; the main loop sleeps in poll() until a key arrives.
@@ -601,6 +655,7 @@ bool platform_capture(std::vector<uint8_t>& rgb, int& w, int& h) {
 }
 void platform_set_low_power(bool) {}
 void platform_console_handoff(bool) {}
+bool platform_reclaim_console() { return false; }
 bool platform_ctrl_pending() { return g_builtin.ctrl_pending() || g_usb.ctrl_pending(); }
 void platform_request_quit() {}
 
@@ -768,6 +823,7 @@ int platform_run_script(const std::string& script) {
 }
 void platform_set_low_power(bool) {}
 void platform_console_handoff(bool) {}
+bool platform_reclaim_console() { return false; }
 bool platform_ctrl_pending() { return false; }
 void platform_request_quit() {}
 

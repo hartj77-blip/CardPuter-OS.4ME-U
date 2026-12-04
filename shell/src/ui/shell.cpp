@@ -513,6 +513,14 @@ void Shell::tick_cb(lv_timer_t* t) {
             s->screen_changed();
         }
     }
+    // About once a second: the console must not be showing over us (the
+    // Terminal's hand-off is the one time tty1 is a text console on purpose).
+    static int console_n = 0;
+    if (!s->in_terminal() && ++console_n % 10 == 0 && platform_reclaim_console()) {
+        lv_obj_invalidate(lv_screen_active());
+        lv_obj_invalidate(lv_layer_top());
+        lv_obj_invalidate(lv_layer_sys());
+    }
     // Screen off or terminal: the timer runs every 500 ms and nothing is drawn.
     if (!power().screen_off() && !s->handoff_ && ++n % 10 == 0) {
         s->update_statusbar();
