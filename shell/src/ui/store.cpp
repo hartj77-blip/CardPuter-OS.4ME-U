@@ -4,6 +4,7 @@
 
 #include <dirent.h>
 #include <signal.h>
+#include <sys/prctl.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 
@@ -20,6 +21,7 @@
 #include "platform/shell_cmd.h"
 #include "platform/watchdog.h"
 #include "ui/app.h"
+#include "ui/prefs.h"
 
 namespace zs::store {
 
@@ -437,25 +439,102 @@ AuthResult start_job_with_password(const std::string& words, const std::string& 
     sigaction(SIGPIPE, &old, nullptr);
     return st != -1 && WIFEXITED(st) && WEXITSTATUS(st) == 0 ? AuthResult::Started : AuthResult::Refused;
 }
+
+// The remembered password (Settings > Security > Ask for password). Only in
+// memory: wiped when it runs out, on locking, when the setting changes, and
+// when sudo refuses it. While one is held the process is made non-dumpable,
+// so another program running as the same user can't read it out of memory
+// (ptrace, /proc/<pid>/mem) and it never lands in a core file.
+std::string g_pw;
+time_t g_pw_until = 0;   // monotonic seconds; 0 = until locked
+bool g_pw_held = false;
+
+time_t mono_now() {
+    timespec ts{};
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec;
+}
+
+void wipe(std::string& s) {
+    volatile char* p = s.data();
+    for (size_t i = 0; i < s.size(); ++i) p[i] = 0;
+    s.clear();
+    s.shrink_to_fit();
+}
+
+void forget() {
+    if (!g_pw_held) return;
+    wipe(g_pw);
+    g_pw_held = false;
+    g_pw_until = 0;
+    prctl(PR_SET_DUMPABLE, 1, 0, 0, 0);
+}
+
+void remember(const std::string& password) {
+    int keep = password_keep_s();
+    if (keep == 0) return;
+    forget();
+    prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
+    g_pw = password;
+    g_pw_held = true;
+    g_pw_until = keep > 0 ? mono_now() + keep : 0;
+}
+
+// The password to use: the one given, or the remembered one if none was.
+// Refused when neither is there; a remembered one that sudo refuses is forgotten.
+template <class Job>
+AuthResult with_password(const std::string& password, Job job) {
+    bool given = !password.empty();
+    if (!given && !password_remembered()) return AuthResult::Refused;
+    AuthResult r = job(given ? password : g_pw);
+    if (r == AuthResult::Started && given) remember(password);
+    if (r == AuthResult::Refused && !given) forget();
+    return r;
+}
 }  // namespace
 
-AuthResult install(const std::string& id, const std::string& password) {
-    if (g_mock) {
-        if (password.empty()) return AuthResult::Refused;
-        mock_start("install", id);
-        return AuthResult::Started;
+bool password_remembered() {
+    if (!g_pw_held) return false;
+    if (g_pw_until != 0 && mono_now() >= g_pw_until) {
+        forget();
+        return false;
     }
-    return start_job_with_password("install:" + id, password);
+    return true;
+}
+
+void forget_password() { forget(); }
+
+int password_keep_s() {
+    int s = prefs::get_int("apps_password_keep", 0);
+    return s == -1 || s == 300 || s == 900 || s == 3600 ? s : 0;
+}
+
+void set_password_keep_s(int s) {
+    prefs::set_int("apps_password_keep", s);
+    forget();   // a new rule starts from asking again
+}
+
+AuthResult install(const std::string& id, const std::string& password) {
+    return with_password(password, [&](const std::string& pw) {
+        if (g_mock) {
+            if (pw.empty()) return AuthResult::Refused;
+            mock_start("install", id);
+            return AuthResult::Started;
+        }
+        return start_job_with_password("install:" + id, pw);
+    });
 }
 
 AuthResult add_source(const std::string& source, const std::string& password) {
-    if (g_mock) {
-        if (password.empty()) return AuthResult::Refused;
-        g_mock_sources.push_back(source);
-        mock_start("add-source", "");
-        return AuthResult::Started;
-    }
-    return start_job_with_password("add-source:" + source, password);
+    return with_password(password, [&](const std::string& pw) {
+        if (g_mock) {
+            if (pw.empty()) return AuthResult::Refused;
+            g_mock_sources.push_back(source);
+            mock_start("add-source", "");
+            return AuthResult::Started;
+        }
+        return start_job_with_password("add-source:" + source, pw);
+    });
 }
 
 void remove_source(const std::string& source) {

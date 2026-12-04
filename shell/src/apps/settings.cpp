@@ -14,6 +14,7 @@
 #include "ui/list_view.h"
 #include "ui/power.h"
 #include "ui/remote.h"
+#include "ui/store.h"
 #include "ui/suggest_bar.h"
 #include "ui/sync.h"
 
@@ -21,7 +22,7 @@ namespace zs {
 namespace {
 using namespace theme;
 
-enum class Page { Root, Wifi, Bluetooth, Time, Display, Sound, Battery, Remote, Running, Power };
+enum class Page { Root, Wifi, Bluetooth, Time, Display, Sound, Battery, Remote, Running, Power, Security };
 
 // A value row's choices: what it shows and what it stores.
 struct Choice {
@@ -39,7 +40,8 @@ public:
         static const std::pair<const char*, Page> kSections[] = {
             {"wifi", Page::Wifi},     {"bluetooth", Page::Bluetooth}, {"time", Page::Time},
             {"display", Page::Display}, {"sound", Page::Sound},       {"battery", Page::Battery},
-            {"remote", Page::Remote},   {"running", Page::Running},   {"power", Page::Power}};
+            {"remote", Page::Remote},   {"running", Page::Running},   {"power", Page::Power},
+            {"security", Page::Security}};
         std::string arg = shell_app_arg();
         for (auto& [name, page] : kSections)
             if (arg == name) {
@@ -89,7 +91,7 @@ private:
             return;
         }
         static const char* const kNames[] = {"", "", "", "", "Display", "Sound", "Battery & power",
-                                             "Remote & sync", "Running programs", "Restart or shut down"};
+                                             "Remote & sync", "Running programs", "Restart or shut down", "Security"};
         if (p == Page::Root) {
             list_.build(root_, 2, 2, kScreenW - 4, kBodyH - 4);
         } else {
@@ -110,6 +112,7 @@ private:
             case Page::Remote: remote_page(); break;
             case Page::Running: running_page(); break;
             case Page::Power: power_page(); break;
+            case Page::Security: security_page(); break;
         }
         list_.finish();
         if (p == Page::Running) {
@@ -133,7 +136,8 @@ private:
         // Rows on the root page, as root_page() adds them.
         static const std::pair<Page, int> kRows[] = {{Page::Wifi, 0},    {Page::Bluetooth, 1}, {Page::Display, 2},
                                                      {Page::Sound, 3},   {Page::Battery, 4},   {Page::Time, 5},
-                                                     {Page::Remote, 6},  {Page::Power, 8},     {Page::Running, 10}};
+                                                     {Page::Remote, 6},  {Page::Power, 8},     {Page::Running, 10},
+                                                     {Page::Security, 11}};
         int row = 0;
         for (auto& [page, r] : kRows)
             if (page == from) row = r;
@@ -175,6 +179,9 @@ private:
         size_t running = h.processes().size();
         list_.add(LV_SYMBOL_PLAY, "Running programs", running ? std::to_string(running) : "None",
                   [this] { open(Page::Running); });
+        // Last, so the rows above keep their numbers.
+        list_.add(LV_SYMBOL_EYE_CLOSE, "Security", keep_text(store::password_keep_s()),
+                  [this] { open(Page::Security); });
         list_.set_empty_text("No setting by that name");
     }
 
@@ -281,6 +288,30 @@ private:
         int sm = sync_mode() == "always" ? 1 : sync_mode() == "manual" ? 2 : 0;
         choice(LV_SYMBOL_LOOP, "Sync", {{"While charging", 0}, {"Always on", 1}, {"When asked", 2}}, sm,
                [](int v) { set_sync_mode(v == 1 ? "always" : v == 2 ? "manual" : "charging"); });
+    }
+
+    // ---- Security -------------------------------------------------------
+    // How long Apps remembers the password after a right one: installing an
+    // app and adding a source ask for it (docs/APPS.md). It is kept in memory
+    // only, and locking the device (hold Tab) or restarting forgets it.
+
+    static const char* keep_text(int s) {
+        switch (s) {
+            case 300: return "Ask every 5 min";
+            case 900: return "Ask every 15 min";
+            case 3600: return "Ask every hour";
+            case -1: return "Ask until locked";
+            default: return "Ask every time";
+        }
+    }
+
+    void security_page() {
+        choice(LV_SYMBOL_EYE_CLOSE, "Ask for password",
+               {{"Every time", 0}, {"Every 5 min", 300}, {"Every 15 min", 900}, {"Every hour", 3600},
+                {"Once until locked", -1}},
+               store::password_keep_s(), [](int v) { store::set_password_keep_s(v); });
+        list_.add(nullptr, "For installing apps and adding sources", "", nullptr);
+        list_.add(nullptr, "Locking (hold Tab) always forgets it", "", nullptr);
     }
 
     // ---- Running programs -----------------------------------------------

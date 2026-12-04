@@ -205,6 +205,8 @@ const SettingEntry kSettings[] = {
     {"Running programs", "kill stop force quit close task manager process memory frozen", "settings", "running",
      LV_SYMBOL_PLAY},
     {"Restart or shut down", "reboot power off", "settings", "power", LV_SYMBOL_POWER},
+    {"Security", "password sudo apps install remember lock", "settings", "security", LV_SYMBOL_EYE_CLOSE},
+    {"Ask for password", "security sudo apps install remember", "settings", "security", LV_SYMBOL_EYE_CLOSE},
 };
 
 std::vector<std::string> percents() {

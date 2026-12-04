@@ -362,8 +362,11 @@ for yours. [How word suggestions work](#how-word-suggestions-work) has the detai
 
 Open **Apps**, pick one and press **Enter**, then type your password (the one you log in with)
 and Enter again: it downloads, installs what it needs and appears on the home screen. Installing
-asks every time, because an app's install scripts run as root; updating, removing and **Update
-all** don't. **Update all** at the top of the list (or Ctrl + U) updates everything. The list
+asks for it because an app's install scripts run as root; updating, removing and **Update all**
+don't. How often it asks is up to you: **Settings > Security > Ask for password** is **Every
+time** (the default), **Every 5 min**, **Every 15 min**, **Every hour** or **Once until locked**,
+so you can install several apps in a row and type it once. The password is only kept in memory,
+never on disk, and holding Tab to lock (or a restart) always forgets it. **Update all** at the top of the list (or Ctrl + U) updates everything. The list
 includes [M5Stack's app store](docs/APPS.md#m5stacks-app-store) too (marked M5): about 190
 community apps made for M5's launcher, which ZeroOS opens full screen (hold Esc for 3 seconds to
 leave one). The [apps repository](https://github.com/hartj77-blip/CardPuter-Apps.4ME-U#how-to) has
@@ -452,7 +455,7 @@ Settings, and typing `wifi`, `bluetooth` or `battery` on the home screen opens S
 | App | What it does |
 | --- | --- |
 | Apps | Browse, install, update and remove apps ([guide](docs/APPS.md)) |
-| Settings | Wi-Fi (find and join networks), Bluetooth (pair and connect devices), display (brightness, when the screen dims and turns off, wake on pickup, word suggestions), sound, battery (time left, power draw, power profile, power saving), date and time (set automatically or by hand, time zone), Remote & sync (Tailscale and Syncthing), running programs, restart and shut down, about this device |
+| Settings | Wi-Fi (find and join networks), Bluetooth (pair and connect devices), display (brightness, when the screen dims and turns off, wake on pickup, word suggestions), sound, battery (time left, power draw, power profile, power saving), date and time (set automatically or by hand, time zone), Remote & sync (Tailscale and Syncthing), running programs, restart and shut down, about this device, security (how often Apps asks for your password) |
 | Update | Install a newer ZeroOS over the network ([guide](docs/UPDATE.md)) |
 
 ### Installable
@@ -1216,7 +1219,10 @@ things without a password:
   jobs: refresh, upgrade (every installed app), update (one app that is already installed),
   remove, and removing or reordering a source. Installing an app and adding a source are not on
   the list: an app's install scripts run as root, and a source decides what can be installed, so
-  Apps asks for your password and starts those jobs through `sudo`. `image/tests/polkit-test.sh`
+  Apps asks for your password and starts those jobs through `sudo`. If you choose so in
+  **Settings > Security > Ask for password**, the home screen keeps the password in memory for a
+  while (never on disk, and it makes itself non-dumpable while it does) so a few installs in a
+  row ask once; locking forgets it ([docs/APPS.md](docs/APPS.md)). `image/tests/polkit-test.sh`
   checks the rule.
 
 The root side of each of those is a script you can read: `zeroos-update` for updates,

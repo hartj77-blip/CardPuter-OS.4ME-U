@@ -61,9 +61,24 @@ void upgrade_all();
 // decides what may be installed, so both take the user's password: the job is
 // started through sudo, which reads the password from a pipe (never the
 // command line). Started, or the password was refused.
+//
+// Settings > Security > Ask for password says how long a right password is
+// remembered (in this process's memory only, never on disk): every time (the
+// default), for a few minutes, or until the device is locked. While one is
+// remembered, pass "" and it is used; if it is refused (the password was
+// changed), it is forgotten and the call returns Refused.
 enum class AuthResult { Started, Refused };
 AuthResult install(const std::string& id, const std::string& password);
 AuthResult add_source(const std::string& source, const std::string& password);
+// A password is remembered and still in time: install() and add_source()
+// can be called with "".
+bool password_remembered();
+// Forget it now: on locking (hold Tab), and when the setting changes.
+void forget_password();
+// How long to remember it, in seconds: 0 = ask every time, -1 = until locked.
+// Kept in settings.conf as apps_password_keep.
+int password_keep_s();
+void set_password_keep_s(int s);
 void remove_source(const std::string& source);
 // Move a source one place up (-1) or down (+1). Higher sources win when two
 // offer the same app.

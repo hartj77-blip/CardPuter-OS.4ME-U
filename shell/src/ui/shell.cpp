@@ -19,6 +19,7 @@
 #include "ui/remote.h"
 #include "ui/screenshot.h"
 #include "ui/solo.h"
+#include "ui/store.h"
 #include "ui/suggest_bar.h"
 #include "ui/sync.h"
 #include "ui/theme.h"
@@ -644,6 +645,8 @@ void Shell::fit_app_root() {
 }
 
 void Shell::hold_lock() {
+    // Locking forgets the Apps password (Settings > Security > Ask for password).
+    store::forget_password();
     // The terminal or camera has the screen (and Tab). In an app's own
     // process, the home screen behind it does the locking.
     if (handoff_ || solo_) return;
