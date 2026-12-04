@@ -120,12 +120,12 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${files[@]}" --clobber
           else
-            # .github/release-notes.md goes at the top of every release's
-            # notes, above the list of what changed.
-            notes=()
-            [ -s .github/release-notes.md ] && notes=(--notes-file .github/release-notes.md)
+            # The notes: this version's "What's new" (the lines the device
+            # shows after the update), .github/release-notes.md, then
+            # GitHub's list of merged PRs (tools/release-notes.sh).
+            tools/release-notes.sh "$TAG" > build/release-notes.md
             gh release create "$TAG" "${files[@]}" \
-              --title "ZeroOS ${TAG#v}" "${notes[@]}" --generate-notes "${pre[@]}"
+              --title "ZeroOS ${TAG#v}" --notes-file build/release-notes.md --generate-notes "${pre[@]}"
           fi
 
   image:
