@@ -55,6 +55,7 @@ STEPS+=",open:settings,shot:12-settings.ppm"
 STEPS+=",key:3,wait:200,right,shot:96-settings-display.ppm"
 STEPS+=",esc,key:9,wait:200,key:2,wait:200,shot:97-settings-confirm.ppm,esc"
 STEPS+=",open:settings,type:running,enter,wait:2300,shot:17b-settings-running.ppm"
+STEPS+=",open:settings,type:security,enter,wait:300,shot:17d-settings-security.ppm"
 # Date & time: the section, typing a time (after agreeing to set it by hand),
 # and the time zones, filtered.
 STEPS+=",open:settings,key:6,wait:300,shot:17c-settings-time.ppm"

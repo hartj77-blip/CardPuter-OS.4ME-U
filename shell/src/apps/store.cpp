@@ -558,11 +558,13 @@ private:
         }
         self->new_source_ = src;
         self->pw_for_ = PwFor::Source;
+        if (self->run_remembered()) return;
         self->defer(Page::Password);
     }
 
     // Installing a new app: its install scripts run as root, so ask for the
-    // password first. Updating an app that is already installed doesn't.
+    // password first, unless one is remembered (Settings > Security > Ask for
+    // password). Updating an app that is already installed doesn't ask.
     void ask_install(const std::string& id) {
         if (busy()) {
             shell_toast("Busy: wait for the current job");
@@ -574,7 +576,25 @@ private:
         }
         new_app_ = id;
         pw_for_ = PwFor::Install;
+        if (run_remembered()) return;
         defer(Page::Password);
+    }
+
+    // A password is remembered: install or add with it, no page. False if
+    // none is, or it was refused (it is forgotten then): ask for it.
+    bool run_remembered() {
+        if (!store::password_remembered()) return false;
+        bool inst = pw_for_ == PwFor::Install;
+        store::AuthResult r = store::AuthResult::Refused;
+        bool started = start([&] { r = inst ? store::install(new_app_, "") : store::add_source(new_source_, ""); });
+        if (!started) return true;   // busy or offline: start() said so
+        if (r != store::AuthResult::Started) {
+            watching_ = false;
+            wait_ = 0;
+            return false;
+        }
+        defer(inst ? Page::Details : Page::Sources);
+        return true;
     }
 
     // Installing an app and adding a source decide what runs as root (install

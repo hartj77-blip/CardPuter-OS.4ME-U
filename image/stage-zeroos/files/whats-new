@@ -9,7 +9,7 @@
 # docs and anything nobody sees. shell/tests/whats_new_test.cpp checks it.
 
 0.9.12
-- Installing an app now asks for your password. Updating apps you already have doesn't.
+- Installing an app asks for your password; Settings > Security chooses how often.
 - Debian security updates install by themselves, at most once a day, never on a low battery.
 - AI, Browser, Libretro and outside apps run on their own: if one crashes, Home stays up.
 - After a crash, ZeroOS tells you which app stopped.

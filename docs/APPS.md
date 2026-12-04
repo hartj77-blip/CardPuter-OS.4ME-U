@@ -36,7 +36,7 @@ list is more than 6 hours old. Type to find an app.
 
 | Key | |
 | --- | --- |
-| Enter | an app's page: **Install** (asks for your password), **Update**, **Open**, **Remove** (Remove asks first) |
+| Enter | an app's page: **Install** (asks for your password, unless Settings > Security says it was given recently), **Update**, **Open**, **Remove** (Remove asks first) |
 | Source row (top) | Left / Right shows only one source's apps (**All**, then each source, M5Stack's store as **M5Stack**); Tab > S does the same |
 | Tab > U | update every app that has a newer version |
 | Tab > R | look for new apps now |
@@ -89,9 +89,15 @@ Any other repository that publishes the same files works too: add it in
 **Apps > Tab > P > Add a GitHub repo**, or add a line to `/etc/zeroos/apps.sources` (an `owner/repo`,
 or any `https://` address that serves the index).
 
-Installing an app and adding a source ask for your password (the one you log in with), every
-time. Installing runs the app's package scripts as root, and a source decides what can be
-installed. Updating an app that is already installed, **Update all**, removing and reordering
+Installing an app and adding a source ask for your password (the one you log in with).
+Installing runs the app's package scripts as root, and a source decides what can be
+installed. **Settings > Security > Ask for password** says how often: **Every time** (the
+default), **Every 5 min**, **Every 15 min**, **Every hour** or **Once until locked**. After a
+right password the home screen keeps it in its own memory, never on disk, until that time is
+up; while it holds one it marks itself non-dumpable, so another program running as you can't
+read it out (ptrace, `/proc/<pid>/mem`) and it never lands in a core file. Locking (hold Tab),
+a restart, changing the setting, or sudo refusing it (you changed your password) forgets it,
+and the next install asks again. Updating an app that is already installed, **Update all**, removing and reordering
 don't. Behind the scenes, polkit lets the home screen run those jobs without a password, but not
 `install` or `add-source` (`image/stage-zeroos/files/90-zeroos.rules`); the password-free
 `update:<id>` job refuses an app that isn't installed. Apps starts the other two with `sudo`,
