@@ -250,8 +250,12 @@ void tty_graphics(bool on) {
         int mode;
         if (ioctl(0, KDGKBMODE, &mode) == 0 && mode != K_OFF) g_saved_kbmode = mode;
     }
-    ioctl(0, KDSETMODE, on ? KD_GRAPHICS : KD_TEXT);
-    ioctl(0, KDSKBMODE, on ? K_OFF : (g_saved_kbmode >= 0 ? g_saved_kbmode : K_UNICODE));
+    // In the journal if the console says no: it then draws over the UI
+    // (kernel errors, systemd's lines) and nothing else would say why.
+    if (ioctl(0, KDSETMODE, on ? KD_GRAPHICS : KD_TEXT) != 0)
+        std::fprintf(stderr, "zeroshell: console %s mode refused: %s\n", on ? "graphics" : "text", std::strerror(errno));
+    if (ioctl(0, KDSKBMODE, on ? K_OFF : (g_saved_kbmode >= 0 ? g_saved_kbmode : K_UNICODE)) != 0)
+        std::fprintf(stderr, "zeroshell: console keyboard mode refused: %s\n", std::strerror(errno));
 }
 
 // The panel driver loads about 15 s into the boot (stock image log), which
@@ -393,14 +397,19 @@ void platform_console_handoff(bool away) {
 bool platform_reclaim_console() {
     if (!isatty(0)) return false;
     bool took = false;
+    static bool refused = false;   // it would not go back: said once, not every second
     int mode = KD_GRAPHICS;
-    if (ioctl(0, KDGETMODE, &mode) == 0 && mode != KD_GRAPHICS) {
+    if (!refused && ioctl(0, KDGETMODE, &mode) == 0 && mode != KD_GRAPHICS) {
         std::fprintf(stderr, "zeroshell: the console was in text mode (it draws over the UI): back to graphics\n");
         // While it is still a text console: undo its screen blanking.
         char unblank = TIOCL_UNBLANKSCREEN;
         ioctl(0, TIOCLINUX, &unblank);
         tty_graphics(true);
-        took = true;
+        took = true;   // drawn again either way: the console's text is on the LCD
+        if (ioctl(0, KDGETMODE, &mode) == 0 && mode != KD_GRAPHICS) {
+            std::fprintf(stderr, "zeroshell: the console stays in text mode; leaving it\n");
+            refused = true;
+        }
     }
     // Something turned the console's keyboard back on (console-setup does,
     // when a keyboard is plugged in or a Bluetooth remote connects): keys
