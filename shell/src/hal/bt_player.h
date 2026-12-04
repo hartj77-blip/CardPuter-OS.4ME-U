@@ -57,6 +57,20 @@ inline bool is_music_source(const std::string& info) {
     return info.find("Audio Source (0000110a") != std::string::npos || info.find("Icon: phone") != std::string::npos;
 }
 
+// Why "bluetoothctl connect <address>" failed, from what it printed
+// ("Failed to connect: org.bluez.Error.Failed br-connection-key-missing").
+//   KeyMissing   the other device has no pairing with us any more (it was
+//                forgotten there, or reset): our saved pairing is useless
+//                and every connect fails until it is paired again.
+//   Unreachable  it didn't answer: off, out of range, or its Bluetooth is off.
+enum class ConnectFail { Other, KeyMissing, Unreachable };
+inline ConnectFail connect_failure(const std::string& out) {
+    if (out.find("connection-key-missing") != std::string::npos) return ConnectFail::KeyMissing;
+    if (out.find("connection-page-timeout") != std::string::npos || out.find("Host is down") != std::string::npos)
+        return ConnectFail::Unreachable;
+    return ConnectFail::Other;
+}
+
 // busctl's text form of a value, split into words; a quoted string is one
 // word with its C escapes undone (busctl writes UTF-8 bytes as \xNN).
 inline std::vector<std::string> words(const std::string& line) {

@@ -84,6 +84,10 @@ jobs:
       # next start says which app was open.
       - name: Apps in their own process, and crash notices
         run: python3 shell/tests/device/solo_test.py build/device-native/zeroshell build/fakedev.so build/device-screens/solo
+      # The console never stays on screen over the home screen: if tty1 goes
+      # back to text mode, ZeroShell takes it back and draws everything again.
+      - name: The console doesn't cover the home screen
+        run: python3 shell/tests/device/console_test.py build/device-native/zeroshell build/fakedev.so
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:

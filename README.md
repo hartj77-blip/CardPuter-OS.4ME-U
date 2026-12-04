@@ -1303,14 +1303,16 @@ launcher entries, finding the LCD's DRM card and swapping two cards for an M5Sta
 (`shell/tests/lcd_drm_test.cpp`), and word suggestions (which word is being typed, what is offered, what is
 learned, saved and forgotten: `shell/tests/suggest_test.cpp`). They also cover what Home search and
 list filters find and in which order (`search_match_test.cpp`), finding Wi-Fi adapters in a made-up
-`/sys` (`wifi_adapters_test.cpp`), reading a phone's Bluetooth music player (`bt_player_test.cpp`),
+`/sys` (`wifi_adapters_test.cpp`), reading a phone's Bluetooth music player and why a Bluetooth connection
+failed (`bt_player_test.cpp`),
 the flags given to `tailscale up` (`tailscale_up_test.cpp`), Settings > Running programs
 (`proc_test.cpp`), and starting and stopping services only while they're needed
 (`demand_test.cpp`). With the device build, `shell/tests/device/demand_test.py` checks that the
 status bar starts no programs, `handoff_test.py` that home is drawn again after an M5Stack app
 closes, and `solo_test.py` that an app in its own process is sandboxed, closes cleanly, and when
 it crashes leaves the home screen up and logged, and that the home screen logs which app was open
-after a crash of its own. `shell/tests/games/testcore.c` is a test-pattern libretro core, so Libretro can be opened
+after a crash of its own, and `console_test.py` that the Linux console's text never stays over the
+home screen. `shell/tests/games/testcore.c` is a test-pattern libretro core, so Libretro can be opened
 and screenshotted in CI. `image/tests/update-test.sh` builds a real update package and drives
 `zeroos-update` against a folder standing in for the server, with stand-ins for `dpkg -i` and
 `systemctl`: finding an update, refusing a bad checksum or a malformed manifest, installing,
@@ -1509,6 +1511,7 @@ python3 shell/tests/device/device_test.py build/device-native/zeroshell build/fa
 python3 shell/tests/device/apps_test.py build/device-native/zeroshell build/fakedev.so
 python3 shell/tests/device/handoff_test.py build/device-native/zeroshell build/fakedev.so
 python3 shell/tests/device/solo_test.py build/device-native/zeroshell build/fakedev.so
+python3 shell/tests/device/console_test.py build/device-native/zeroshell build/fakedev.so
 ```
 
 Screenshots of every screen:
