@@ -479,7 +479,7 @@ separate package with its own version, so updating one app never touches another
 | DigiCam | The camera, as a 2000s point-and-shoot: photos up to 8 MP with scene modes, colour effects, self-timer and date stamp, movies with sound, playback, and a QR reader that can join Wi-Fi. Needs a model with a camera ([guide](docs/CAMERA.md)) |
 | IR Remote | Universal remote with about 4,500 remotes for TVs, projectors, AC units and more, and it can learn from your own remotes ([guide](docs/IR.md)) |
 | Dock | Full desktop on an HDMI monitor: browser, video player, terminal, file manager ([guide](docs/DOCK.md)) |
-| Desktop | Remote desktop to a PC or Mac (RDP or VNC), on the small screen or a monitor |
+| Remote Desktop | Remote desktop to a PC or Mac (RDP or VNC), on the small screen or a monitor |
 | Remote | A Tailscale and Headscale client: reach your other devices, SSH, remote desktop, file sharing with Taildrop ([guide](docs/REMOTE.md)) |
 | Sync | Keep notes, documents and recordings in sync with Syncthing ([guide](docs/SYNC.md)) |
 | Tether | Get online through your phone over Wi-Fi, USB or Bluetooth ([guide](docs/TETHER.md)) |
