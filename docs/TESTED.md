@@ -68,7 +68,7 @@ or ABI errors. Each took 1 to 4 minutes. ZeroShell never restarted.
 | Dev | PASS | Code, REPL (Python, Lua, calculator, SQLite), Git and Serial screens work. |
 | Libretro | PARTIAL | No ROMs ship. A homebrew NES ROM ran in Nestopia, and pause menu and Esc work. GB/GBA cores untested. |
 | GPS | PASS | No module: "No GPS found" after a few seconds. Outdoor fix untested. |
-| Grove | PARTIAL | LED strip page opens. No strip attached. |
+| Grove | PARTIAL | LED strip page opens. On 2026-12-05, with M5Stack's Grove RGB LED strip: Grove 1.2.0 stopped at "DMA channel 10 is busy" (another driver had it). Started with `--dma 14`, the strip lit. Colours, LED count, effects and timers not yet checked. |
 | IR Remote | PARTIAL | Universal TV power codes send and remotes can be created. TV reaction and learning untested. |
 | Jellyfin | PARTIAL | Reaches the server address prompt. |
 | Media | PASS | MP3 and WAV from ~/Music play, play/pause works. Sound through the speaker not confirmed by ear. |
@@ -138,6 +138,8 @@ The other ~170 are untested.
 - AI chat with an API key.
 - Jellyfin with a server.
 - RF with an SDR dongle.
+- Grove LED strip: right colours (red shows red), every LED lit, no flicker on the first LED,
+  and Grove 1.2.1 picking a free DMA channel by itself.
 - Router with Tailscale signed in.
 - Libretro with real ROMs.
 - The remaining m5stack apps.
