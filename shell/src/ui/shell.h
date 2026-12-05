@@ -100,7 +100,6 @@ private:
     lv_obj_t* statusbar_ = nullptr;
     lv_obj_t* sb_time_ = nullptr;
     lv_obj_t* sb_title_ = nullptr;
-    lv_obj_t* sb_home_ = nullptr;    // workspace pill, shown on the home screen
     lv_obj_t* sb_icons_ = nullptr;
     lv_obj_t* sb_ctrl_ = nullptr;    // "Ctrl": tapped, waiting for the next key
     lv_obj_t* toast_ = nullptr;

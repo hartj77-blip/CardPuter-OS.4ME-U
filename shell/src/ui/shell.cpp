@@ -326,22 +326,6 @@ void Shell::build_statusbar() {
     sb_title_ = label(bar, "", &zs_font_12, kText);
     lv_obj_align(sb_title_, LV_ALIGN_LEFT_MID, 0, 0);
 
-    // Home has no title: show GNOME's workspace pill instead.
-    sb_home_ = lv_obj_create(bar);
-    style_plain(sb_home_);
-    lv_obj_set_size(sb_home_, 26, 6);
-    lv_obj_align(sb_home_, LV_ALIGN_LEFT_MID, 0, 0);
-    lv_obj_remove_flag(sb_home_, LV_OBJ_FLAG_SCROLLABLE);
-    for (int i = 0; i < 2; ++i) {
-        lv_obj_t* d = lv_obj_create(sb_home_);
-        style_plain(d);
-        lv_obj_set_size(d, i == 0 ? 16 : 6, 6);
-        lv_obj_set_pos(d, i == 0 ? 0 : 20, 0);
-        lv_obj_set_style_radius(d, 3, 0);
-        lv_obj_set_style_bg_color(d, c(i == 0 ? kText : 0x6e6e6e), 0);
-        lv_obj_set_style_bg_opa(d, LV_OPA_COVER, 0);
-    }
-
     sb_time_ = label(bar, "--:--", &zs_font_12, kText);
     lv_obj_align(sb_time_, LV_ALIGN_CENTER, 0, 0);
 
@@ -392,10 +376,6 @@ void Shell::update_statusbar() {
     lv_label_set_text(sb_icons_, icons.c_str());
     lv_obj_set_style_text_color(sb_icons_, c(b.percent >= 0 && b.percent < 15 && !b.charging ? kBad : kText), 0);
 
-    bool home = app_id_ == "home";
-    if (home) lv_obj_remove_flag(sb_home_, LV_OBJ_FLAG_HIDDEN);
-    else lv_obj_add_flag(sb_home_, LV_OBJ_FLAG_HIDDEN);
-
     // The clock gives way as the bar fills: first it drops the date, then it
     // moves next to the status icons, and last it takes the title's place.
     time_t now = time(nullptr);
@@ -404,7 +384,7 @@ void Shell::update_statusbar() {
     lv_obj_update_layout(sb_icons_);
     lv_obj_update_layout(sb_title_);
     const int gap = 8;
-    int left_end = home ? 26 : lv_obj_get_width(sb_title_);
+    int left_end = lv_obj_get_width(sb_title_);
     int right_start = lv_obj_get_x(sb_icons_);
     auto fits = [&](const char* f) {
         strftime(buf, sizeof buf, f, &lt);
@@ -420,9 +400,8 @@ void Shell::update_statusbar() {
         title = x >= left_end + gap;
         lv_obj_align(sb_time_, LV_ALIGN_LEFT_MID, title ? x : 0, 0);
     }
-    if (title || home) lv_obj_remove_flag(sb_title_, LV_OBJ_FLAG_HIDDEN);
+    if (title) lv_obj_remove_flag(sb_title_, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_add_flag(sb_title_, LV_OBJ_FLAG_HIDDEN);
-    if (!title && home) lv_obj_add_flag(sb_home_, LV_OBJ_FLAG_HIDDEN);
 }
 
 void Shell::tick_cb(lv_timer_t* t) {
@@ -431,9 +410,11 @@ void Shell::tick_cb(lv_timer_t* t) {
     power().tick(lv_tick_get());
     if (platform_ctrl_pending() == lv_obj_has_flag(s->sb_ctrl_, LV_OBJ_FLAG_HIDDEN)) {
         if (platform_ctrl_pending()) {
-            // After the app's title (home: its workspace pill), whose width varies.
-            bool home = !lv_obj_has_flag(s->sb_home_, LV_OBJ_FLAG_HIDDEN);
-            lv_obj_align_to(s->sb_ctrl_, home ? s->sb_home_ : s->sb_title_, LV_ALIGN_OUT_RIGHT_MID, 6, 0);
+            // After the app's title, whose width varies; at the left on home, which has none.
+            if (lv_label_get_text(s->sb_title_)[0])
+                lv_obj_align_to(s->sb_ctrl_, s->sb_title_, LV_ALIGN_OUT_RIGHT_MID, 6, 0);
+            else
+                lv_obj_align(s->sb_ctrl_, LV_ALIGN_LEFT_MID, 0, 0);
             lv_obj_remove_flag(s->sb_ctrl_, LV_OBJ_FLAG_HIDDEN);
         }
         else lv_obj_add_flag(s->sb_ctrl_, LV_OBJ_FLAG_HIDDEN);
