@@ -150,8 +150,9 @@ ZeroShell runs as `pi`; `zeroshell.service` runs `/usr/lib/zeroos/power-perms`
 as root first, which lets the `video` group change the CPU governor and top
 speed and blank the panel.
 
-Still to measure on the unit: real draw in each profile with the screen on,
-dimmed and off; whether the speaker amplifier draws power while silent; how
+Measured so far: 1.35 W idle with the screen on, in the table under "On a
+unit". Still to measure on the unit: the draw in each profile with the
+screen on, dimmed and off, and on a fresh image; whether the speaker amplifier draws power while silent; how
 much Wi-Fi power save and Bluetooth off actually save.
 
 ## Measured so far
@@ -164,23 +165,48 @@ These were measured in the cloud build machine, not on the device.
 | ZeroShell binary, arm64 | 1.1 MB (965 KB code), plus 0.5 MB of zeroed memory for the UI pool | `aarch64-linux-gnu-size` |
 | One full screen frame | 109 KB (320 x 170, 16-bit) | arithmetic |
 
-On the device, expect ZeroShell at about **5-9 MB** resident **(measure)**:
-same code, plus the shared C++ runtime and the evdev/fbdev buffers. The
-System app shows the real number under Memory → This UI.
+On a Cardputer Zero, ZeroShell measured **5.9 MB** resident, 9.0 MB at its
+peak and 3.1 MB proportional (PSS) on 0.9.13-rc1, and 5.2, 8.6 and 2.4 MB on
+0.9.12 (both 2026-12-06, on the home screen): the same code, plus the shared
+C++ runtime and the evdev/fbdev buffers. The System app shows the live number
+under Memory → This UI.
 
-## Estimates for a unit (measure)
+## On a unit: measured and estimated
 
-| | Stock M5 image | ZeroOS (estimate) |
-| --- | --- | --- |
-| RAM visible to Linux | ~440 MB | ~470 MB (smaller GPU split) |
-| In use at idle (total - available) | **(measure)** | 90-120 MB |
-| Available to apps at idle | **(measure)** | 340-380 MB |
-| Usable memory with zram full | n/a | about 600-750 MB worth of apps |
-| Boot to UI | **(measure)** | 0.9.12, measured: about 22 s from the kernel starting. Expected 14-15 s once the home screen no longer waits for the network **(measure)**, see "Boot" |
-| Services running | **(measure)** | ~15 |
-| Idle CPU (screen on, Wi-Fi up) | **(measure)** | under 3% |
-| Idle power, screen on | **(measure)** | 0.7-1.0 W, about 6-9 h on the 1750 mAh cell |
-| Idle power, screen off | **(measure)** | 0.4-0.6 W, 11-16 h |
+Measured on one Cardputer Zero with `zeroos-measure -s 300` (0.9.13-rc1,
+2026-12-06), 7 minutes after boot, on battery, screen on, Wi-Fi connected,
+one SSH session open. It was not a fresh image: Tailscale, Mesh (with
+`meshtasticd`), Car, Car v2, Pi-hole and Dock were installed, and their
+services were running. A fresh image has not been measured yet, so its
+column is still an estimate. Nobody has run the stock M5 image through the
+same script yet.
+
+| | Stock M5 image | ZeroOS, fresh image (estimate) | ZeroOS, measured with those apps |
+| --- | --- | --- | --- |
+| RAM visible to Linux | ~440 MB | ~470 MB (smaller GPU split) | 414.8 MB with `gpu_mem=64` (Dock installed) |
+| In use at idle (total - available) | **(measure)** | 90-120 MB | 196.5 MB, and 30.1 MB more in zram |
+| Available to apps at idle | **(measure)** | 340-380 MB | 218.3 MB |
+| Usable memory with zram full | n/a | about 600-750 MB worth of apps | not measured |
+| Boot to UI | **(measure)** | 14-15 s | about 15 s from the kernel starting (0.9.12: about 22 s), see "Boot" |
+| Services running | **(measure)** | ~15 | 24 |
+| Idle CPU (screen on, Wi-Fi up) | **(measure)** | under 3% | 5.9% of the four cores, at 600 MHz (the `powersave` governor) |
+| Idle power, screen on | **(measure)** | 0.7-1.0 W, about 6-9 h on the 1750 mAh cell | 1.35 W on average (1.30 to 1.84 W), about 4.8 h; brightness not noted |
+| Idle power, screen off | **(measure)** | 0.4-0.6 W, 11-16 h | not measured |
+
+What the measured column shows:
+
+- The idle draw is above the estimate. The apps' services are part of it,
+  and so is the screen; which costs what is the next thing to measure.
+- Two minutes after boot the same unit had 297.8 MB in use. Car v2's
+  **Directions** was on, and its listener had loaded the speech model (114.8
+  MB resident; 130.5 MB on 0.9.12). It lets the model go after five minutes
+  of quiet and was down to 13.7 MB by the later report. Part of the 300 s
+  power sample may have been taken while it was still loaded.
+- zram held 26.6 MB of data in 10.3 MB of RAM (3.96x); nothing had been
+  written back to the card.
+- `bluetooth.service`, PipeWire and WirePlumber were running, with Car and
+  Car v2 installed. Whether they stay down on a fresh image
+  ("Started when needed") is still to check.
 
 The zram figure works like this: 768 MB of swap space at a 2.5-3x
 compression ratio takes about 260-300 MB of real RAM when completely full.
@@ -196,11 +222,12 @@ about 15 s into the boot: the driver sits behind the I2C IO expander (which
 drives the backlight) and waited its turn behind every other device. ZeroOS
 now loads that chain first (`/etc/modules-load.d/zeroos-lcd.conf`: I2C bus, IO
 expander, backlight, SPI bus, M5's panel driver), so the screen should be up
-within a few seconds of Linux starting. Measured on a Cardputer Zero (0.9.12,
-2026-12-06): the IO expander is up 8.5 s after power on, which is 4.3 s into
-userspace, so the LCD is no longer what the home screen waits for.
+within a few seconds of Linux starting. Measured on a Cardputer Zero (0.9.12
+and 0.9.13-rc1, 2026-12-06): the IO expander is up 8.5 s and 9.4 s after the
+kernel starts, which is 4.3 s into userspace both times, so the LCD is no
+longer what the home screen waits for.
 
-What it waited for on that boot (4.25 s kernel, 18.5 s userspace, 22.7 s in
+What it waited for on the 0.9.12 boot (4.25 s kernel, 18.5 s userspace, 22.7 s in
 all, with Tailscale, Mesh, Car and Pi-hole installed):
 
 | | Seconds into userspace |
@@ -212,8 +239,22 @@ all, with Tailscale, Mesh, Car and Pi-hole installed):
 
 ZeroShell needs neither to draw the home screen, so `zeroshell.service` no
 longer orders itself after them. It still asks for the user's session, and
-waits only for `/run/user/1000` (there at 10.1 s on that boot). That should
-put the home screen about 7 s earlier **(measure)**. Until the two are up:
+waits only for `/run/user/1000` (there at 10.1 s on that boot).
+
+Measured on the same unit with the same apps, on 0.9.13-rc1 (5.08 s kernel,
+20.8 s userspace, 25.8 s in all): ZeroShell started 9.7 s into userspace
+where it had started at 17.3 s, so 7.6 s sooner. Counted from the kernel
+starting, that is about 15 s where it was about 22 s (the kernel took 0.8 s
+longer on that boot).
+
+| | Seconds into userspace |
+| --- | --- |
+| Basic system up (`basic.target`) | 8.4 |
+| `systemd-logind`, 1.1 s | 8.5 to 9.6 |
+| `/run/user/1000` (`user-runtime-dir@1000.service`), 0.1 s | 9.6 to 9.7 |
+| ZeroShell started, and took 0.5 s to start | 9.7 |
+
+Until NetworkManager and the user's session are up:
 
 - The status bar asks NetworkManager every 2 s until it answers (for a
   minute at most), so Wi-Fi shows as off for the first few seconds.
@@ -222,8 +263,10 @@ put the home screen about 7 s earlier **(measure)**. Until the two are up:
 - Terminal and Dock wait for the session themselves
   (`zeroos-terminal.service`, `zeroos-dock.service`).
 
-Next on that list, not done: `tailscaled` (3.4 s), `dpkg-db-backup` (1.8 s)
-and Pi-hole's setup (1.8 s) share the CPU with everything else at boot.
+Next on that list, not done: NetworkManager (6.6 s on 0.9.13-rc1),
+`tailscaled` (4.6 s) and Pi-hole's setup (2.3 s) share the CPU with
+everything else at boot, and the 8.4 s before `basic.target` is now most of
+the wait.
 
 One line to time a boot (run it after a restart, before and after an update):
 
