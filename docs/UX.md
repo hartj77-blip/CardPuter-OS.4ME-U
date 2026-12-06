@@ -45,6 +45,7 @@ These work on every screen, in every app, including in a text box.
 | **Fn + J** (PRSC) | Screenshot to ~/Pictures/Screenshots, from anywhere, even the Terminal |
 | **Fn + H** (HELP) | The key help sheet, the same as 0 |
 | **Ctrl + Space** | The taskbar panel (Wi-Fi, Bluetooth, volume, brightness, battery, clock) |
+| **Alt + Tab** | Switch to a recent app: hold Alt, Tab to pick, let go to open; Esc cancels ([KEYS.md](KEYS.md)) |
 | **Up / Down** (Fn + F / X) | Move focus |
 | **Left / Right** (Fn + Z / C) | Switch tab, or change the value in a row that has one (volume, a timer) |
 | **1 to 9** | Pick the item with that number badge (same as moving to it and pressing Enter) |
@@ -73,7 +74,7 @@ What a plain letter does depends on the kind of screen. The soft-key bar shows w
 | **List** | Filter the list (type-ahead). Backspace removes a letter; with no filter, Backspace is the list's own back action (Files: up a folder) | Files, Apps, Wi-Fi networks, Settings, Media library, IR brands |
 | **Text** | Type | Notes, Wi-Fi password, AI and Mesh message boxes, search |
 | **Control** | Shortcuts, declared in the screen's action list and shown in the soft-key bar | Media's player, Clock, Camera, IR remote keypad, GPS |
-| **Game** | Belong to the game. Only hold Esc (to its pause menu) and Ctrl + Space escape | Games while playing |
+| **Game** | Belong to the game. Only hold Esc (to its pause menu), Ctrl + Space and Alt + Tab escape | Games while playing |
 
 A List screen never has letter shortcuts. Its actions are in the menu (Tab, then the letter) or on
 Ctrl + the letter.

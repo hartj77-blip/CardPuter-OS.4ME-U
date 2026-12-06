@@ -29,6 +29,8 @@ void platform_console_handoff(bool away);
 bool platform_reclaim_console();
 // Ctrl was tapped and waits for the next key (status bar shows it).
 bool platform_ctrl_pending();
+// The same for Alt (tap Alt, then Tab: the last app).
+bool platform_alt_pending();
 
 // Call fn(arg) when fd has something to read, from the main loop (the UI
 // thread). On the device the loop's poll() waits on fd along with the

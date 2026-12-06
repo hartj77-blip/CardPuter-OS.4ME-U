@@ -833,6 +833,8 @@ void home_apps_changed() {
     if (g_home) g_home->apps_changed();
 }
 
+std::vector<std::string> home_recent() { return recent(); }
+
 // An app was opened: it goes to the front of Recent.
 void home_opened(const std::string& id) {
     if (id == "home" || id.empty()) return;

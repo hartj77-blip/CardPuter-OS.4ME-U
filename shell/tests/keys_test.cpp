@@ -128,6 +128,31 @@ int main() {
               k(ctrl_key('c')) + "0");
     }
     {
+        // Alt + Tab (ui/switcher.h): held Alt, Tab as often as wanted, then
+        // Alt let go sends kKeyAltUp once.
+        const uint16_t ALT = 56, TAB = 15;
+        KeyTranslator t;
+        auto k = [](uint32_t key) { return "<" + std::to_string(key) + ">"; };
+        std::string tab = k(kKeyAltTab), back = k(kKeyAltShiftTab), up = k(kKeyAltUp);
+        check("alt tab", typed(t, {{ALT, 1}, {TAB, 1}, {TAB, 0}, {ALT, 0}}), tab + up);
+        check("alt tab tab", typed(t, {{ALT, 1}, {TAB, 1}, {TAB, 0}, {TAB, 1}, {TAB, 0}, {ALT, 0}}),
+              tab + tab + up);
+        check("alt shift tab", typed(t, {{ALT, 1}, {SHIFT, 1}, {TAB, 1}, {TAB, 0}, {SHIFT, 0}, {ALT, 0}}),
+              back + up);
+        check("alt let go before tab", typed(t, {{ALT, 1}, {TAB, 1}, {ALT, 0}, {TAB, 0}}), tab + up);
+        check("alt alone", typed(t, {{ALT, 1}, {30, 1}, {30, 0}, {ALT, 0}, {30, 1}, {30, 0}}), "a");
+        check("plain tab after", typed(t, taps({TAB})), "<9>");
+        // Tapped Alt, then Tab: the switch happens at once.
+        check("alt tapped then tab", typed(t, {{ALT, 1}, {ALT, 0}, {TAB, 1}, {TAB, 0}, {TAB, 1}, {TAB, 0}}),
+              tab + up + "<9>");
+        t.feed(ALT, 1);
+        t.feed(ALT, 0);
+        check("alt pending after a tap", std::to_string(t.alt_pending()), "1");
+        check("tapped alt then a letter", typed(t, taps({30})), "a");
+        check("alt not pending after it", std::to_string(t.alt_pending()), "0");
+        check("alt tapped twice", typed(t, {{ALT, 1}, {ALT, 0}, {ALT, 1}, {ALT, 0}, {TAB, 1}, {TAB, 0}}), "<9>");
+    }
+    {
         // A held key is released once, and only by its own release.
         KeyTranslator t;
         t.feed(30, 1);
