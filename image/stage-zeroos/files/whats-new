@@ -12,8 +12,7 @@
 - The home screen appears about 7 seconds sooner after you switch on.
 - Wi-Fi can show as off for the first few seconds after starting up, then catches up.
 - Home's top bar no longer shows the workspace label.
-- Alt + Tab switches between the apps you used last, as on a PC; Del there closes one.
-- An app still working in the background, such as Ragnar, shows its icon in the top bar.
+- Alt + Tab switches apps, as on a PC; Del there closes one, even Ragnar in the background.
 - Try new versions first: sudo zeroos-update channel beta (channel stable to go back).
 - On beta, CPU, memory and frame rate show in a corner; System > Report sends them.
 - The home screen stays in memory, so it answers at once even when memory runs short.
