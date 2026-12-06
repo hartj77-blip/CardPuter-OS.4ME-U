@@ -19,6 +19,7 @@ as they come in.
 | `vm.swappiness=150`, `page-cluster=0`, `vfs_cache_pressure=80`, `min_free_kbytes=8192` | `files/90-zeroos-memory.conf` | Swap to zram early (it is RAM speed, faster than re-reading files from the card), read swap one page at a time (read-ahead only helps a disk), keep file and directory caches, keep a reserve for the display and Wi-Fi drivers. |
 | `watermark_scale_factor=125`, `watermark_boost_factor=0` | `files/90-zeroos-memory.conf` | Background reclaim starts a little earlier so apps rarely stall reclaiming memory themselves, without the reclaim bursts that churn zram. |
 | MGLRU on, `min_ttl_ms=1000` | `files/zeroos-memory.tmpfiles` | Better choice of what to swap out on small machines (ChromeOS uses it); the last second's working set stays in RAM, so the UI doesn't thrash. Skipped if the kernel lacks it. |
+| The home screen kept in RAM: `MemoryLow=64M` | `files/zeroshell.service`, `files/90-zeroos-ui.conf` (`system.slice`) | When memory runs short, other services are swapped out before the first 64 MB of ZeroShell. On 0.9.13-rc2, under a stress test with Car v2's speech model loaded, ZeroShell was down to 3 MB in RAM of a 48 MB peak, and every return to it paused while it came back from zram. Needs the kernel's memory controller (cgroup v2); `zeroos-report` says whether it is on (its "Home screen" line). |
 | earlyoom (4% RAM and 8% swap left) | `files/earlyoom` | Kills the biggest app (browser, player, Python) before the whole system stalls. Never picks ZeroShell, ssh, networking or audio. |
 | Logs on the card, capped at 24 MB | `files/journald.conf` | Small enough to keep card writes low; a failed boot can still be read afterwards. |
 | Services off: apt-daily, man-db, e2scrub, wait-online, eeprom-update, ModemManager, rpi-connect, triggerhappy, rsyslog, dphys-swapfile, rpcbind, raspi-config | `stage-zeroos/01-run.sh` | Each costs RAM, CPU at boot, or random background work. Debian's security updates install by themselves instead, once a day at the lowest priority and not on a low battery (`zeroos-security-updates`, [UPDATE.md](UPDATE.md#debian-security-updates)); the rest with `sudo apt upgrade` when you choose. |
@@ -293,6 +294,10 @@ systemd-analyze; systemd-analyze critical-chain zeroshell.service | head -12; dm
 `zeroos-measure` prints the same, with memory, zram, CPU and battery draw.
 
 ## Measuring on the unit
+
+On the beta channel, ZeroShell also logs every moment the screen didn't answer for 50 ms or more,
+with the app that was open, and `zeroos-report` lists the worst of them
+([Reporting from a beta](UPDATE.md#reporting-from-a-beta)).
 
 ZeroOS ships `zeroos-measure`. It also runs on M5's stock image (copy
 `image/stage-zeroos/files/zeroos-measure` across), so we can compare them.

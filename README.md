@@ -396,8 +396,8 @@ version, and Enter installs it. No re-flashing, and your files and settings stay
 simulator offers a made-up version number. To try new versions before everyone else, switch
 the device to the beta channel: `sudo zeroos-update channel beta` (and `channel stable` to go
 back; [Beta channel](docs/UPDATE.md#beta-channel)). On beta, CPU, memory and frames per second
-show in the bottom-right corner, and **System > Report** (or `zeroos-report` over SSH) gathers
-the numbers for a report ([Reporting from a beta](docs/UPDATE.md#reporting-from-a-beta)). See
+show in the bottom-right corner, every moment the screen was slow to answer is logged, and
+**System > Report** (or `zeroos-report` over SSH) gathers the numbers for a report ([Reporting from a beta](docs/UPDATE.md#reporting-from-a-beta)). See
 [Updates](docs/UPDATE.md) and
 [How ZeroOS updates itself](#how-zeroos-updates-itself).
 
@@ -1183,6 +1183,7 @@ with each setting's file:
 | zram swap, zstd, 1.5x RAM, with a 512 MB SD swap file for writeback (`files/swap.conf`, `files/zram-zeroos.conf`) | Idle memory is compressed in RAM instead of written to the card. Pages that stay idle move to the card now and then |
 | `vm.swappiness=150`, `page-cluster=0` and others (`files/90-zeroos-memory.conf`) | Swap to zram early, since it's faster than re-reading files from the card |
 | MGLRU with `min_ttl_ms=1000` (`files/zeroos-memory.tmpfiles`) | Better choice of what to swap out; the last second's working set stays in RAM so the UI doesn't thrash |
+| The home screen kept in RAM, `MemoryLow=64M` (`files/zeroshell.service`) | Under memory pressure other services are swapped out first, so Home answers at once. Needs the kernel's memory controller |
 | earlyoom at 4% RAM and 8% swap left (`files/earlyoom`) | Closes the biggest app before the system stalls. Never ZeroShell, SSH, systemd, networking, Tailscale or audio; browsers and media players first |
 | Logs on the card, capped at 24 MB (`files/journald.conf`) | Few card writes, but a failed boot can still be read |
 | Dock, Chromium and the HDMI desktop start only when asked | They cost nothing until used |

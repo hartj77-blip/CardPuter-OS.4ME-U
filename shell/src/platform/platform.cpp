@@ -34,6 +34,7 @@
 #include "platform/keys.h"
 #include "platform/watchdog.h"
 #include "hal/play_clock.h"
+#include "ui/metrics.h"
 #include "ui/shell.h"
 
 namespace zs {
@@ -484,7 +485,10 @@ int platform_run() {
         // Each pass round the loop tells systemd the UI is alive
         // (platform/watchdog.h). A stuck timer or event handler stops it.
         watchdog_kick();
+        uint32_t t0 = lv_tick_get();
         uint32_t ms = lv_timer_handler();
+        // A pass that kept the screen from answering (ui/metrics.h).
+        metrics_note_busy(lv_tick_elaps(t0));
         // Sleep until the next LVGL timer is due or a key arrives, instead of
         // waking every few ms. Awake, keys are also read on LVGL's own timer.
         uint32_t cap = g_low_power ? 500 : 33;   // 500: pickup wake reads the IMU while off
@@ -822,6 +826,8 @@ int platform_run_script(const std::string& script) {
         else if (cmd == "esc") g_keys.push_back(LV_KEY_ESC);
         else if (cmd == "bksp") g_keys.push_back(LV_KEY_BACKSPACE);
         else if (cmd == "tab") g_keys.push_back(9);
+        // stall:<ms>: as if one pass of the main loop had taken that long (ui/metrics.h).
+        else if (cmd == "stall") { drain_keys(); metrics_note_busy(uint32_t(std::atoi(arg.c_str()))); }
         else if (cmd == "prtsc") g_keys.push_back(kKeyPrintScreen);
         else if (cmd == "help") g_keys.push_back(kKeyHelp);
         else if (cmd == "alttab") g_keys.push_back(kKeyAltTab);         // Alt held, Tab

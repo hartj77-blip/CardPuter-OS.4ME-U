@@ -1,9 +1,12 @@
 // The beta readout (ui/metrics.h).
 #include "ui/metrics.h"
 
+#include <sys/stat.h>
+
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -87,7 +90,50 @@ void update() {
     lv_label_set_text(label_, text);
 }
 
+uint32_t slow_ms() {
+    static uint32_t ms = [] {
+        const char* e = std::getenv("ZS_SLOW_MS");
+        int v = e ? std::atoi(e) : 0;
+        return uint32_t(v > 0 ? v : 50);
+    }();
+    return ms;
+}
+
+std::string slow_log_path() {
+    const char* h = std::getenv("HOME");
+    return std::string(h ? h : "/tmp") + "/.local/state/zeroos/slow-frames.log";
+}
+
+// One line a stall. Kept small: past 128 kB the log becomes .old and starts again.
+void log_slow(uint32_t ms) {
+    static const std::string path = slow_log_path();
+    struct stat st {};
+    if (stat(path.c_str(), &st) == 0 && st.st_size > 128 * 1024) {
+        std::rename(path.c_str(), (path + ".old").c_str());
+    }
+    FILE* f = std::fopen(path.c_str(), "a");
+    if (!f) {
+        // ~/.local/state/zeroos, one level at a time.
+        std::string d = path.substr(0, path.rfind('/'));
+        for (size_t i = 1; (i = d.find('/', i)) != std::string::npos; ++i) mkdir(d.substr(0, i).c_str(), 0755);
+        mkdir(d.c_str(), 0755);
+        f = std::fopen(path.c_str(), "a");
+        if (!f) return;
+    }
+    char when[32];
+    std::time_t t = std::time(nullptr);
+    std::strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", std::localtime(&t));
+    const std::string& app = Shell::get().current_app();
+    std::fprintf(f, "%s %s %u\n", when, app.empty() ? "home" : app.c_str(), unsigned(ms));
+    std::fclose(f);
+}
+
 }  // namespace
+
+void metrics_note_busy(uint32_t ms) {
+    if (!on_ || ms < slow_ms() || Shell::get().handed_off()) return;
+    log_slow(ms);
+}
 
 void metrics_build(lv_display_t* disp) {
     if (label_) return;

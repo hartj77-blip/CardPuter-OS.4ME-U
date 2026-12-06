@@ -230,6 +230,26 @@ line=$(sed -n 1p <<< "$short"); url=$(sed -n 2p <<< "$short")
     ok "zeroos-report --short: line and link" || bad "zeroos-report --short: $short"
 [ "${#url}" -le 180 ] && ok "zeroos-report --short: link fits the QR code (${#url} bytes)" || bad "link is ${#url} bytes"
 [[ $url =~ ^[A-Za-z0-9:/?=._~%+-]+$ ]] && ok "zeroos-report --short: link is URL-safe" || bad "link: $url"
+# Slow moments (the beta readout's log) and the home screen's memory.
+mkdir -p "$T/rstate" "$T/cg"
+old=$(date -d '-3 days' '+%Y-%m-%d %H:%M:%S'); now=$(date '+%Y-%m-%d %H:%M:%S')
+printf '%s settings 999\n%s home 120\n%s files 340\n%s home 75\n' "$old" "$now" "$now" "$now" > "$T/rstate/slow-frames.log"
+echo $((50 * 1048576)) > "$T/cg/memory.current"; echo $((2 * 1048576)) > "$T/cg/memory.swap.current"
+echo $((64 * 1048576)) > "$T/cg/memory.low"
+rep() { ZEROOS_STATE=$T/rstate ZEROOS_CGROUP=$T/cg ZEROOS_RELEASE=$T/report-release ZEROOS_UPDATE_CONF=$T/report.conf "$R" "$@" 2>/dev/null; }
+out=$(rep)
+grep -q '^Slow moments this boot: 3,' <<< "$out" && ok "zeroos-report: slow moments since boot only" || bad "slow moments: $out"
+grep -A1 '  Worst:' <<< "$out" | grep -q '340 ms  files' && ok "zeroos-report: the worst first, with its app" || bad "worst: $out"
+grep -qE '^ +2 +120  home$' <<< "$out" && ok "zeroos-report: counted by app" || bad "by app: $out"
+grep -q '^Home screen    50 MB in RAM, 2 MB swapped; 64 MB kept in RAM$' <<< "$out" && ok "zeroos-report: home screen memory" || bad "home screen memory: $out"
+short=$(rep --short)
+[[ $(sed -n 1p <<< "$short") == *", slow 3" ]] && ok "zeroos-report --short: slow count" || bad "short slow: $short"
+out=$(ZEROOS_CGROUP=$T/nowhere ZEROOS_STATE=$T/rstate "$R" 2>/dev/null)
+grep -q 'memory controller is off' <<< "$out" &&
+    ok "zeroos-report: says when the memory controller is off" || bad "no memory controller: not said"
+grep -qx 'MemoryLow=64M' "$T/x/etc/systemd/system/zeroshell.service" &&
+    grep -qx 'MemoryLow=64M' "$T/x/etc/systemd/system/system.slice.d/90-zeroos-ui.conf" &&
+    ok "the home screen is kept in RAM (MemoryLow, and its share in system.slice)" || bad "MemoryLow not packaged"
 
 # --- the updater ---------------------------------------------------------
 mkdir -p "$T/bin" "$T/run" "$T/state"
