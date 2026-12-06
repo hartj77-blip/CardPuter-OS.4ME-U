@@ -13,8 +13,11 @@ name: Release
 # release as zeroos-cardputerzero-arm64.img.xz; the update is live before that.
 # Nothing is published unless all of CI (simulator, screenshots, browser
 # build, device build, update tests) passes on the tagged commit first.
-# A tag with a "-" (v0.3.0-rc1) becomes a pre-release: devices only take
-# "latest", so it reaches nobody until you promote it.
+# A tag with a "-" (v0.3.0-rc1) becomes a pre-release: devices on the
+# stable channel only take "latest", so it reaches nobody but beta devices.
+# Every version, test or final, also goes into the release tagged "beta",
+# where devices on the beta channel look (zeroos-update channel beta;
+# docs/UPDATE.md, "Beta channel").
 on:
   push:
     tags: ['v[0-9]*']
@@ -124,9 +127,53 @@ jobs:
             # shows after the update), .github/release-notes.md, then
             # GitHub's list of merged PRs (tools/release-notes.sh).
             tools/release-notes.sh "$TAG" > build/release-notes.md
+            # The merged PRs since the newest final release, never since the
+            # release tagged "beta" (it is no version of its own).
+            since=()
+            prev=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+            [[ $prev =~ ^v[0-9] ]] && since=(--notes-start-tag "$prev")
             gh release create "$TAG" "${files[@]}" \
-              --title "ZeroOS ${TAG#v}" --notes-file build/release-notes.md --generate-notes "${pre[@]}"
+              --title "ZeroOS ${TAG#v}" --notes-file build/release-notes.md --generate-notes "${since[@]}" "${pre[@]}"
           fi
+      - name: Beta channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The release tagged "beta" holds the newest version, test or final.
+          # An older version (a re-run) never replaces a newer one there.
+          dver() { echo "${1/-/\~}"; }
+          ver=${TAG#v}
+          if gh release view beta >/dev/null 2>&1; then
+            have=$(gh release download beta --pattern zeroos-update.manifest -O - 2>/dev/null |
+                   sed -n 's/^version=//p' | head -1 || true)
+            if [ -n "$have" ] && dpkg --compare-versions "$(dver "$ver")" lt "$(dver "$have")"; then
+              echo "::notice::The beta release already has $have, newer than $ver; left as it is."
+              exit 0
+            fi
+          else
+            gh release create beta --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "ZeroOS beta" --notes "Starting the beta channel."
+          fi
+          packages=(build/update/zeroos_*.deb build/apps/zeroos-app-*.deb)
+          lists=(build/update/zeroos-update.manifest build/apps/zeroos-apps.index)
+          for f in build/update/zeroos-update.manifest.sig build/apps/zeroos-apps.index.sig; do
+            [ -f "$f" ] && lists+=("$f")
+          done
+          files=("${packages[@]}" "${lists[@]}")
+          # The packages first, then the signed lists that name them, so a
+          # device never reads a list whose package isn't there yet.
+          gh release upload beta "${packages[@]}" --clobber
+          gh release upload beta "${lists[@]}" --clobber
+          # Then take away the files of the version before.
+          keep=$(for f in "${files[@]}"; do basename "$f"; done)
+          gh release view beta --json assets --jq '.assets[].name' | while read -r a; do
+            grep -qxF "$a" <<< "$keep" || gh release delete-asset beta "$a" -y
+          done
+          gh release edit beta --title "ZeroOS beta: $ver" --prerelease --latest=false --notes "$(
+            echo "The newest version for devices on the beta channel: $ver."
+            echo "Switch a device with: sudo zeroos-update channel beta (back: channel stable)."
+            echo
+            echo "Its notes: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG")"
 
   image:
     needs: release

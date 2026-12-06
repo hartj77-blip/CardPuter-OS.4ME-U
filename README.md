@@ -379,7 +379,9 @@ clips of the rest: updating, removing, and adding your own sources.
 
 Open **Update** (type `update` on the home screen). It asks the update server for the newest
 version, and Enter installs it. No re-flashing, and your files and settings stay. In the clip the
-simulator offers a made-up version number. See [Updates](docs/UPDATE.md) and
+simulator offers a made-up version number. To try new versions before everyone else, switch
+the device to the beta channel: `sudo zeroos-update channel beta` (and `channel stable` to go
+back; [Beta channel](docs/UPDATE.md#beta-channel)). See [Updates](docs/UPDATE.md) and
 [How ZeroOS updates itself](#how-zeroos-updates-itself).
 
 ![Update: looking for the newest version, Enter installs it, then it downloads and installs](docs/gifs/update-zeroos.gif)
@@ -1085,7 +1087,10 @@ root (`image/stage-zeroos/files/update/zeroos-update`). It:
 3. Downloads the manifest and its signature, checks the signature against ZeroOS's release key
    (an unsigned or wrongly signed manifest is refused), and checks every field against a strict
    pattern. The manifest is never run or sourced.
-4. Compares versions with `dpkg --compare-versions`. If the offered version isn't newer, it stops.
+4. Compares versions with `dpkg --compare-versions`, reading a test version such as `0.9.14-rc1`
+   as `0.9.14~rc1` so the final `0.9.14` counts as newer. If the offered version isn't newer, it
+   stops. Devices on the [beta channel](docs/UPDATE.md#beta-channel) read the release tagged
+   `beta` instead of the newest release.
 5. Checks there's free space for four times the package size, and if the Apps app is
    mid-install, waits for it. (The Update app itself won't start an update under 20% battery
    unless the device is plugged in.)
@@ -1576,8 +1581,14 @@ Releases are made with the
 workflow: Run workflow, enter a version like `0.9.1`. It runs all of CI on the newest commit on
 `main`, and only if that passes, tags it, builds the update package and apps, and publishes a
 GitHub release. The SD card image is built and attached about 10 minutes later. A version with a
-`-` (`0.5.0-rc1`) is published as a pre-release, which devices don't see until it's marked as
-the latest. See [Publishing an update](docs/UPDATE.md#publishing-an-update).
+`-` (`0.5.0-rc1`) is published as a pre-release: devices on the stable channel don't see it, but
+devices on the [beta channel](docs/UPDATE.md#beta-channel) do. Every version, test or final, is
+also copied into the release tagged `beta`, which is where beta devices look. See
+[Publishing an update](docs/UPDATE.md#publishing-an-update).
+
+A change that hasn't been booted on a Cardputer yet (boot order, the kernel command line,
+systemd units) goes out as a test version first (`0.9.14-rc1`), and as the final version once
+it has been tried on a beta device.
 
 Version numbers stay on 0.9.x until the owner decides it is time for 1.0: every release, whether
 it brings features or only fixes, is a patch bump (0.9.1, 0.9.2, ...), never 0.10.

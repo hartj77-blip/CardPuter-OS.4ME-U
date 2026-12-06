@@ -267,6 +267,36 @@ done
 printf 'UPDATE_URL=http://updates.example.com\nALLOW_HTTP=1\n' > "$T/update.conf"; update check || true
 expect "http with ALLOW_HTTP=1: allowed" state offline
 
+# The beta channel: the stable address means the beta release instead; an
+# address of your own is kept. "channel" sets it in update.conf.
+build 1.1.0-rc1
+beta() { ZEROOS_UPDATE_STABLE_URL=file://$T/server-1.0.0 ZEROOS_UPDATE_BETA_URL=file://$T/server-1.1.0-rc1 update "$@"; }
+printf 'CHANNEL=stable\nUPDATE_URL=file://%s/server-1.0.0\n' "$T" > "$T/update.conf"
+beta check || true
+expect "stable channel: final versions only" state up-to-date
+[ "$(beta channel)" = stable ] && ok "channel: says stable" || bad "channel: $(beta channel)"
+beta channel beta >/dev/null
+grep -qx 'CHANNEL=beta' "$T/update.conf" && grep -q '^UPDATE_URL=' "$T/update.conf" &&
+    ok "channel beta: set in update.conf, address kept" || bad "channel beta: $(cat "$T/update.conf")"
+[ "$(beta channel)" = beta ] && ok "channel: says beta" || bad "channel: $(beta channel)"
+beta check
+expect "beta channel: test version on offer" latest 1.1.0-rc1
+beta channel nonsense >/dev/null 2>&1 && bad "channel: took a bad name" || ok "channel: refuses a bad name"
+printf 'CHANNEL=beta\nUPDATE_URL=file://%s/server-1.0.0\n' "$T" > "$T/update.conf"
+ZEROOS_UPDATE_BETA_URL=file://$T/server-1.1.0-rc1 update check || true
+expect "beta channel, own address: kept" state up-to-date
+beta channel stable >/dev/null
+grep -qx 'CHANNEL=stable' "$T/update.conf" && ok "channel stable: set back" || bad "channel stable: $(cat "$T/update.conf")"
+grep -c '^CHANNEL=' "$T/update.conf" | grep -qx 1 && ok "channel: one line only" || bad "channel: $(cat "$T/update.conf")"
+# A device on a test version still takes the final one (dpkg alone would
+# sort 1.1.0-rc1 after 1.1.0).
+echo "ZeroOS 1.1.0-rc1 (test)" > "$T/release"
+serve 1.1.0; update check
+expect "on a test version: the final one is newer" state available
+serve 1.1.0-rc1; update check || true
+expect "on a test version: same version, up to date" state up-to-date
+echo "ZeroOS 1.0.0 (test)" > "$T/release"
+
 # Signatures (zeroos-verify): once a key for updates is shipped, the manifest
 # must be signed with it.
 K=$T/keys
