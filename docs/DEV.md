@@ -12,7 +12,7 @@ app that adds four apps to the home screen:
 | **Serial** | A serial monitor for Arduino, ESP32, Raspberry Pi Pico and other boards on the USB port or the Grove UART |
 
 Editing, running and REPLs happen in the **Terminal** app (tmux on the built-in screen, 53 x 14),
-so a program that asks for input works as usual. **Alt+`** comes back to the home screen and
+so a program that asks for input works as usual. **Ctrl+Q** (or `exit`) comes back to the home screen and
 leaves it running; open the app again to pick up where you were.
 
 The pack brings `git`, the `micro` editor, `make`, `gcc`, Lua 5.4, `bc` and `sqlite3` (Python is
