@@ -25,6 +25,59 @@ sudo zeroos-update rollback      # back to the version before the last update
 zeroos-update status
 ```
 
+## Beta channel
+
+A device can take test versions before everyone else. Most people should stay on the
+default, the **stable** channel: final versions only. On the **beta** channel a device gets:
+
+- each test version of ZeroOS (such as `0.9.14-rc1`) as soon as it's published, and each final
+  version too, so it never falls behind stable;
+- the apps' beta versions: changed apps reach beta devices first, and everyone else only once
+  they've been tried.
+
+Beta versions are tested less: they pass all of CI, but nobody may have booted them on a
+Cardputer yet. To switch, over SSH or in the Terminal:
+
+```sh
+sudo zeroos-update channel beta     # test versions too
+sudo zeroos-update channel stable   # final versions only (the default)
+zeroos-update channel               # which one this device is on
+```
+
+Then open **Update** (and **Apps**, U for updates) as usual. Going back to stable doesn't take a
+beta version off: the device stays on it until a newer final version comes out. To go back at
+once, `sudo zeroos-update rollback` puts the version before it back on.
+
+The channel is the `CHANNEL=` line in `/etc/zeroos/update.conf`. Beta devices look at the
+release tagged `beta` instead of the newest release: on this repository for ZeroOS, and on
+each GitHub source in `/etc/zeroos/apps.sources` for apps (a source with no `beta` release is
+read as before). An `UPDATE_URL` of your own is used as it is on either channel.
+
+## Reporting from a beta
+
+A beta device shows how it's doing and makes it easy to say so:
+
+- **In the corner.** CPU use, memory used and frames drawn per second, small in the
+  bottom-right corner of every screen, updated each second: `CPU 12% RAM 214M 30fps`. A still
+  screen draws nothing, so it reads about 1 fps; scrolling or an animation shows the real rate.
+  It is on while the device is on the beta channel (and costs a little battery: the screen is
+  redrawn once a second). `ZS_METRICS=1` or `0` in ZeroShell's environment turns it on or off
+  on any channel.
+- **System > Report** (Left or Right to the third page). The main numbers in one block, to
+  photograph, and a QR code: scan it with a phone and GitHub opens a new issue with them as its
+  title. Add what happened and submit.
+- **`zeroos-report`** over SSH prints the full report: version, channel, how long after the
+  kernel ZeroShell started, CPU load, temperature and power warnings (`throttled`), memory, swap,
+  storage, the biggest processes, failed services, the last crashes and, with `sudo`, the errors
+  logged since boot. `zeroos-report --short` prints the one-line version and the issue link.
+
+```sh
+ssh -t pi@cardputer.local 'sudo zeroos-report'
+```
+
+Nothing is sent anywhere by itself: the report is only printed or shown. It leaves out Wi-Fi
+names, addresses and file names.
+
 ## It says "Up to date" but a newer release exists
 
 This happens on a Cardputer set up from the project's old home
@@ -118,9 +171,14 @@ that release's tag in *release_tag*.
 It first runs all of CI on the tagged commit (simulator, screenshots, browser
 build, device build, update tests) and publishes nothing if any of it fails.
 A tag with a `-`, such as `v0.3.0-rc1`, is published as a pre-release:
-devices only look at the latest full release, so it reaches nobody until you
-mark it as the latest release on GitHub (or install it by hand with
-`tools/push-update.sh`).
+devices on the stable channel only look at the latest full release, so it
+reaches only devices on the [beta channel](#beta-channel) (or one you install
+it on by hand with `tools/push-update.sh`). Every version, test or final, is
+also copied into the release tagged `beta`, which is where beta devices look; a
+re-run of an older version never replaces a newer one there. A device on
+`0.3.0-rc1` takes `0.3.0` when it comes out: `zeroos-update` compares a test
+version as `0.3.0~rc1`, which sorts before `0.3.0` (dpkg alone would sort it
+after).
 
 Builds between releases get versions such as `0.2.0+3.gabc1234` (three commits
 after v0.2.0), which count as newer than 0.2.0 and older than 0.2.1

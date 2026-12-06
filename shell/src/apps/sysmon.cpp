@@ -1,7 +1,12 @@
-// System monitor, two pages (Left/Right to switch):
+// System monitor, three pages (Left/Right or Tab to switch):
 //   Overview  CPU (busy %, clock, governor), memory, storage, temperature, versions
 //   Memory    where the RAM goes: available, cache, zram, SD swap, the shell
 //             itself, and the five biggest processes
+//   Report    the main numbers in one block (zeroos-report --short), to
+//             photograph, and a QR code that opens a GitHub issue with them
+//             filled in (docs/UPDATE.md, "Reporting from a beta")
+#include <cstdio>
+
 #include "apps/common.h"
 
 namespace zs {
@@ -25,7 +30,7 @@ public:
 
     bool on_key(uint32_t key) override {
         if (key == LV_KEY_LEFT || key == LV_KEY_RIGHT || key == 9) {
-            show(1 - page_);
+            show(key == LV_KEY_LEFT ? (page_ + 2) % 3 : (page_ + 1) % 3);
             return true;
         }
         return false;
@@ -48,10 +53,15 @@ private:
         page_ = page;
         if (left_) lv_obj_delete(left_);
         if (right_) lv_obj_delete(right_);
-        lv_label_set_text(tab_, page == 0 ? "Overview   " LV_SYMBOL_RIGHT " Memory"
-                                          : LV_SYMBOL_LEFT " Overview   Memory");
+        static const char* const kTabs[] = {
+            "[Overview]  Memory  Report   " LV_SYMBOL_LEFT LV_SYMBOL_RIGHT,
+            "Overview  [Memory]  Report   " LV_SYMBOL_LEFT LV_SYMBOL_RIGHT,
+            "Overview  Memory  [Report]   " LV_SYMBOL_LEFT LV_SYMBOL_RIGHT,
+        };
+        lv_label_set_text(tab_, kTabs[page]);
         if (page == 0) build_overview();
-        else build_memory();
+        else if (page == 1) build_memory();
+        else build_report();
         refresh();
     }
 
@@ -92,7 +102,46 @@ private:
         for (auto& r : procs_) r = kv_row(right_, "", "");
     }
 
+    // zeroos-report --short: the numbers on one line, then the issue link.
+    void build_report() {
+        std::string line, url;
+        if (FILE* p = popen("zeroos-report --short 2>/dev/null", "r")) {
+            char buf[2048];
+            if (fgets(buf, sizeof buf, p)) line = buf;
+            if (fgets(buf, sizeof buf, p)) url = buf;
+            pclose(p);
+        }
+        while (!line.empty() && line.back() == '\n') line.pop_back();
+        while (!url.empty() && url.back() == '\n') url.pop_back();
+
+        left_ = panel(6, 176);
+        lv_obj_t* t = label(left_, line.empty() ? "zeroos-report isn't on this system." : line.c_str(),
+                            &zs_font_12, kText);
+        lv_label_set_long_mode(t, LV_LABEL_LONG_WRAP);
+        lv_obj_set_width(t, 162);
+        label(left_, "Photograph this, or scan the code to report it on GitHub.", &zs_font_12, kMuted);
+        lv_obj_set_width(lv_obj_get_child(left_, -1), 162);
+        lv_label_set_long_mode(lv_obj_get_child(left_, -1), LV_LABEL_LONG_WRAP);
+
+        right_ = lv_obj_create(root_);
+        style_plain(right_);
+        lv_obj_set_pos(right_, 196, 16);
+        lv_obj_set_size(right_, 120, 118);   // clear of the beta readout below
+        lv_obj_remove_flag(right_, LV_OBJ_FLAG_SCROLLABLE);
+        if (!url.empty()) {
+            lv_obj_t* qr = lv_qrcode_create(right_);
+            lv_qrcode_set_size(qr, 106);   // 2 px a module up to version 9 (180 bytes)
+            lv_qrcode_set_dark_color(qr, c(0x000000));
+            lv_qrcode_set_light_color(qr, c(0xffffff));
+            lv_qrcode_update(qr, url.c_str(), uint32_t(url.size()));
+            lv_obj_set_style_border_color(qr, c(0xffffff), 0);
+            lv_obj_set_style_border_width(qr, 4, 0);   // the quiet zone
+            lv_obj_align(qr, LV_ALIGN_TOP_MID, 0, 0);
+        }
+    }
+
     void refresh() {
+        if (page_ == 2) return;   // the report is read once, when the page opens
         SystemInfo s = hal().system();
         lv_label_set_text(sim_, s.simulated ? "simulated" : "");
         if (page_ == 0) {

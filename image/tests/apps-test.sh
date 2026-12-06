@@ -531,4 +531,31 @@ apps run install:m5-grabby
 expect "m5 install that replaces another M5 app: done" state done
 rm -f "$T/apt-remv"
 
+# --- the beta channel (zeroos-update channel beta) ---------------------------
+# A GitHub source's release tagged "beta" is read first on the beta channel,
+# its newest release otherwise or when there is no beta release.
+G=$T/gh/me/apps/releases
+mkdir -p "$G/latest/download" "$G/download/beta"
+mk gh/me/apps/releases/latest/download notes 1.0.0
+mk gh/me/apps/releases/download/beta notes 3.0.0
+cp "$T/sources" "$T/sources.keep"
+echo me/apps > "$T/sources"
+gh() { ZEROOS_APPS_GITHUB=file://$T/gh ZEROOS_UPDATE_CONF=$T/update.conf apps "$@"; }
+echo CHANNEL=stable > "$T/update.conf"
+gh run refresh
+cat_has version=1.0.0 && ! cat_has version=3.0.0 && ok "stable channel: the newest release" || bad "stable channel: $(cat "$T/state/catalog")"
+echo CHANNEL=beta > "$T/update.conf"
+gh run refresh
+cat_has version=3.0.0 && cat_has "base=file://$G/download/beta" && ok "beta channel: the beta release" ||
+    bad "beta channel: $(cat "$T/state/catalog")"
+: > "$T/installed"
+: > "$T/apt.log"
+gh run install:notes
+grep -q "apt-get install .*zeroos-app-notes_3.0.0_arm64.deb" "$T/apt.log" &&
+    ok "beta channel: installs from the beta release" || bad "beta channel install: $(cat "$T/apt.log")"
+rm -rf "$G/download/beta"
+gh run refresh
+cat_has version=1.0.0 && ok "beta channel, no beta release: the newest release" || bad "beta fallback: $(cat "$T/state/catalog")"
+mv "$T/sources.keep" "$T/sources"
+
 [ "$fails" = 0 ] && echo "all passed" || { echo "$fails failed"; sed 's/^/log: /' "$T/log" | tail -30; exit 1; }

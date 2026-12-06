@@ -78,6 +78,10 @@ order:
 | `hartj77-blip/CardPuter-OS.4ME-U` | This repository. Its releases still carry the apps built from the same commit as the OS, as a fallback while the move is under way. |
 | `m5stack` | [M5Stack's app store](#m5stacks-app-store): community apps made for M5's own launcher. |
 
+On the [beta channel](UPDATE.md#beta-channel) (`sudo zeroos-update channel beta`), a GitHub
+source's release tagged `beta` is read instead of its newest release, so changed apps reach beta
+devices before everyone else. A source with no `beta` release is read as on stable.
+
 When two sources offer an app with the same name, the one higher in the list wins, so apps come
 from the apps repository whenever it has a build for this ZeroOS. To change the order, highlight a
 source in **Apps > Tab > P** and press **Tab > K** (up) or **Tab > J** (down); the list of apps is

@@ -27,7 +27,7 @@ dpkg-deb -x "$DEB" "$T/x"
 for f in usr/bin/zeroshell usr/bin/zeroos-update etc/systemd/system/zeroshell.service \
          etc/systemd/system/zeroos-update.service etc/zeroos/update.conf etc/zeroos-release \
          usr/share/zeroos/overrides/etc/default/earlyoom usr/bin/zeroos-apps \
-         etc/systemd/system/zeroos-apps@.service etc/zeroos/apps.sources; do
+         etc/systemd/system/zeroos-apps@.service etc/zeroos/apps.sources usr/bin/zeroos-report; do
     [ -e "$T/x/$f" ] && ok "package has /$f" || bad "package is missing /$f"
 done
 # Files other Debian packages own must not be in ours (dpkg would refuse).
@@ -199,6 +199,21 @@ printf 'gpu_mem=128\n' > "$GC"
 ZEROOS_CONFIG_TXT=$GC ZEROOS_DOCK_INSTALLED=0 sh "$G" sync >/dev/null
 grep -qx 'gpu_mem=128' "$GC" && ok "gpu-mem: a value set by hand is kept" || bad "gpu-mem: changed a value set by hand"
 
+# zeroos-report: the full report prints; --short is one line and an issue
+# link short enough for System > Report's QR code (version 9: 180 bytes).
+R=$T/x/usr/bin/zeroos-report
+echo "ZeroOS 0.9.13-rc2 (test)" > "$T/report-release"
+printf 'CHANNEL=beta\n' > "$T/report.conf"
+out=$(ZEROOS_RELEASE=$T/report-release ZEROOS_UPDATE_CONF=$T/report.conf "$R" 2>/dev/null)
+grep -q '^Version        0.9.13-rc2 (beta channel)$' <<< "$out" && grep -q '^Memory ' <<< "$out" &&
+    ok "zeroos-report: full report" || bad "zeroos-report: $out"
+short=$(ZEROOS_RELEASE=$T/report-release ZEROOS_UPDATE_CONF=$T/report.conf "$R" --short 2>/dev/null)
+line=$(sed -n 1p <<< "$short"); url=$(sed -n 2p <<< "$short")
+[[ $line == "ZeroOS 0.9.13-rc2 (beta), up "* ]] && [[ $url == https://github.com/*/issues/new\?title=Beta+0.9.13-rc2+* ]] &&
+    ok "zeroos-report --short: line and link" || bad "zeroos-report --short: $short"
+[ "${#url}" -le 180 ] && ok "zeroos-report --short: link fits the QR code (${#url} bytes)" || bad "link is ${#url} bytes"
+[[ $url =~ ^[A-Za-z0-9:/?=._~%+-]+$ ]] && ok "zeroos-report --short: link is URL-safe" || bad "link: $url"
+
 # --- the updater ---------------------------------------------------------
 mkdir -p "$T/bin" "$T/run" "$T/state"
 # dpkg: "install" = note the version (or fail for the version in
@@ -266,6 +281,36 @@ for u in http://10.0.0.5 http://172.20.1.1/x http://100.100.100.100 http://user@
 done
 printf 'UPDATE_URL=http://updates.example.com\nALLOW_HTTP=1\n' > "$T/update.conf"; update check || true
 expect "http with ALLOW_HTTP=1: allowed" state offline
+
+# The beta channel: the stable address means the beta release instead; an
+# address of your own is kept. "channel" sets it in update.conf.
+build 1.1.0-rc1
+beta() { ZEROOS_UPDATE_STABLE_URL=file://$T/server-1.0.0 ZEROOS_UPDATE_BETA_URL=file://$T/server-1.1.0-rc1 update "$@"; }
+printf 'CHANNEL=stable\nUPDATE_URL=file://%s/server-1.0.0\n' "$T" > "$T/update.conf"
+beta check || true
+expect "stable channel: final versions only" state up-to-date
+[ "$(beta channel)" = stable ] && ok "channel: says stable" || bad "channel: $(beta channel)"
+beta channel beta >/dev/null
+grep -qx 'CHANNEL=beta' "$T/update.conf" && grep -q '^UPDATE_URL=' "$T/update.conf" &&
+    ok "channel beta: set in update.conf, address kept" || bad "channel beta: $(cat "$T/update.conf")"
+[ "$(beta channel)" = beta ] && ok "channel: says beta" || bad "channel: $(beta channel)"
+beta check
+expect "beta channel: test version on offer" latest 1.1.0-rc1
+beta channel nonsense >/dev/null 2>&1 && bad "channel: took a bad name" || ok "channel: refuses a bad name"
+printf 'CHANNEL=beta\nUPDATE_URL=file://%s/server-1.0.0\n' "$T" > "$T/update.conf"
+ZEROOS_UPDATE_BETA_URL=file://$T/server-1.1.0-rc1 update check || true
+expect "beta channel, own address: kept" state up-to-date
+beta channel stable >/dev/null
+grep -qx 'CHANNEL=stable' "$T/update.conf" && ok "channel stable: set back" || bad "channel stable: $(cat "$T/update.conf")"
+grep -c '^CHANNEL=' "$T/update.conf" | grep -qx 1 && ok "channel: one line only" || bad "channel: $(cat "$T/update.conf")"
+# A device on a test version still takes the final one (dpkg alone would
+# sort 1.1.0-rc1 after 1.1.0).
+echo "ZeroOS 1.1.0-rc1 (test)" > "$T/release"
+serve 1.1.0; update check
+expect "on a test version: the final one is newer" state available
+serve 1.1.0-rc1; update check || true
+expect "on a test version: same version, up to date" state up-to-date
+echo "ZeroOS 1.0.0 (test)" > "$T/release"
 
 # Signatures (zeroos-verify): once a key for updates is shipped, the manifest
 # must be signed with it.

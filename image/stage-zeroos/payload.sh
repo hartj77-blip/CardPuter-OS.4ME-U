@@ -82,6 +82,8 @@ install -m 0755 "$F/update/zeroos-update"      "$D/usr/bin/zeroos-update"
 install -m 0644 "$F/update/zeroos-update.service" "$F/update/zeroos-update-check.service" \
                                                "$D/etc/systemd/system/"
 install -m 0644 "$F/update/update.conf"        "$D/etc/zeroos/update.conf"
+# How this Cardputer is doing, for a beta report (docs/UPDATE.md).
+install -m 0755 "$F/report/zeroos-report"      "$D/usr/bin/zeroos-report"
 # Debian's security updates, by themselves (docs/UPDATE.md): on from the
 # image and from this update, through the timer's link below.
 install -m 0755 "$F/security/zeroos-security-updates" "$D/usr/bin/zeroos-security-updates"

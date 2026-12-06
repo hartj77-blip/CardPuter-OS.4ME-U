@@ -22,6 +22,10 @@
 # pulls in the Debian packages it depends on, and takes them away again on
 # removal. The download is checked against the index's SHA-256.
 #
+# On the beta channel (CHANNEL=beta in /etc/zeroos/update.conf, set with
+# zeroos-update channel beta), a GitHub repository's release tagged "beta"
+# is read first, and its newest release when it has none.
+#
 # A source can also be M5Stack's own app store (the word m5stack, or the
 # address of its registry.json): its apps are Debian packages made for M5's
 # launcher, which put a .desktop file in /usr/share/APPLaunch/applications.
@@ -33,6 +37,7 @@
 set -u
 
 SOURCES=${ZEROOS_APPS_SOURCES:-/etc/zeroos/apps.sources}
+UPDATE_CONF=${ZEROOS_UPDATE_CONF:-/etc/zeroos/update.conf}
 STATE_DIR=${ZEROOS_APPS_STATE:-/var/lib/zeroos/apps}
 CACHE=${ZEROOS_APPS_CACHE:-/var/cache/zeroos/apps}
 RUN_DIR=${ZEROOS_APPS_RUN:-/run/zeroos}
@@ -124,8 +129,22 @@ source_url() {
     elif [ "${ZEROOS_APPS_ALLOW_FILE:-0}" = 1 ] && [[ $s =~ ^file:///[^[:space:]\'\"\\]+$ ]]; then
         echo "${s%/}"   # tests only
     elif [[ $s =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]]; then
-        echo "https://github.com/$s/releases/latest/download"
+        echo "${ZEROOS_APPS_GITHUB:-https://github.com}/$s/releases/latest/download"
     fi
+}
+
+# The update channel (zeroos-update channel): stable or beta.
+channel() {
+    local c
+    c=$(sed -n 's/^CHANNEL=["'\'']\{0,1\}\([a-z]*\).*/\1/p' "$UPDATE_CONF" 2>/dev/null | tail -1)
+    [ "$c" = beta ] && echo beta || echo stable
+}
+
+# On the beta channel, a GitHub repository's beta release (nothing for other sources).
+beta_url() {
+    [ "$(channel)" = beta ] || return 0
+    [[ $1 =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || return 0
+    echo "${ZEROOS_APPS_GITHUB:-https://github.com}/$1/releases/download/beta"
 }
 
 # A source whose address is a .json file is an M5Stack-style app store.
@@ -140,8 +159,8 @@ list_sources() {
 # it is run or sourced; a block that isn't the expected shape is dropped, and
 # so is one built for another app ABI or another kind of computer.
 filter_index() {
-    local src=$1 abi=$2 arch=$3
-    awk -v src="$src" -v abi="$abi" -v arch="$arch" -v retired="$RETIRED" '
+    local src=$1 abi=$2 arch=$3 base=${4:-}
+    awk -v src="$src" -v base="$base" -v abi="$abi" -v arch="$arch" -v retired="$RETIRED" '
         function flush(   n, k, i) {
             if (id != "" && ok && !(id in gone) && v["abi"] == abi \
                 && v["file"] ~ ("^zeroos-app-" id "_[0-9][0-9A-Za-z.+~-]*_(" arch "|all)\\.deb$") \
@@ -154,7 +173,9 @@ filter_index() {
                 printf "app=%s\n", id
                 n = split("name summary version abi file sha256 size needs extra-file extra-url extra-sha256 replaces", k, " ")
                 for (i = 1; i <= n; i++) if (v[k[i]] != "") printf "%s=%s\n", k[i], v[k[i]]
-                printf "source=%s\n\n", src
+                printf "source=%s\n", src
+                if (base != "") printf "base=%s\n", base
+                printf "\n"
             }
             id = ""; ok = 1; split("", v)
         }
@@ -173,7 +194,7 @@ filter_index() {
 }
 
 refresh() {
-    local abi arch tmp src url text n=0 reached=0 out idx rc
+    local abi arch tmp src url beta text n=0 reached=0 out idx rc
     abi=$(app_abi)
     arch=${ZEROOS_APPS_ARCH:-$(dpkg --print-architecture)}
     tmp=$(mktemp "$STATE_DIR/catalog.XXXXXX")
@@ -194,7 +215,11 @@ refresh() {
             continue
         fi
         idx=$(mktemp "$STATE_DIR/index.XXXXXX")
-        if ! curl -fsSL --proto-redir =https --connect-timeout 10 --max-time 40 --retry 2 -o "$idx" "$url/$INDEX"; then
+        beta=$(beta_url "$src")
+        if [ -n "$beta" ] && curl -fsSL --proto-redir =https --connect-timeout 10 --max-time 40 --retry 2 -o "$idx" "$beta/$INDEX"; then
+            url=$beta
+            log "$src: beta release"
+        elif ! curl -fsSL --proto-redir =https --connect-timeout 10 --max-time 40 --retry 2 -o "$idx" "$url/$INDEX"; then
             log "no $INDEX from $src"
             rm -f -- "$idx"
             continue
@@ -217,7 +242,8 @@ refresh() {
             *) log "$src: the app list isn't signed with its key; skipping it"
                continue ;;
         esac
-        printf '%s\n\n' "$text" | filter_index "$src" "$abi" "$arch" >> "$tmp"
+        # base: where this list's packages are (the beta release, or the newest).
+        printf '%s\n\n' "$text" | filter_index "$src" "$abi" "$arch" "$url" >> "$tmp"
     done < <(list_sources)
     if [ "$n" -gt 0 ] && [ "$reached" = 0 ]; then
         rm -f -- "${tmp:?}"
@@ -712,7 +738,8 @@ fetch_and_install() {
     file=$(field "$id" file)
     sha=$(field "$id" sha256)
     size=$(field "$id" size)
-    base=$(source_url "$(field "$id" source)")
+    base=$(field "$id" base)
+    [ -n "$base" ] || base=$(source_url "$(field "$id" source)")
     [ -n "$base" ] || fail "No source offers $id"
     status downloading 0
     download "$base/$file" "$CACHE/$file" "$size" "$sha" || return 1

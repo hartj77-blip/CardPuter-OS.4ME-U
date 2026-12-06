@@ -12,6 +12,8 @@
 - The home screen appears about 7 seconds sooner after you switch on.
 - Wi-Fi can show as off for the first few seconds after starting up, then catches up.
 - Home's top bar no longer shows the workspace label.
+- Try new versions first: sudo zeroos-update channel beta (channel stable to go back).
+- On beta, CPU, memory and frame rate show in a corner; System > Report sends them.
 
 0.9.12
 - Installing an app asks for your password; Settings > Security chooses how often.
