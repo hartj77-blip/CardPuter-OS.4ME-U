@@ -66,10 +66,15 @@ A beta device shows how it's doing and makes it easy to say so:
 - **System > Report** (Left or Right to the third page). The main numbers in one block, to
   photograph, and a QR code: scan it with a phone and GitHub opens a new issue with them as its
   title. Add what happened and submit.
+- **Slow moments.** While the readout is on, ZeroShell writes down every moment the screen
+  didn't answer for 50 ms or more (one pass of its main loop: an app's work, drawing, or the
+  UI being read back from swap), with the time and the app that was open, in
+  `~/.local/state/zeroos/slow-frames.log`. `ZS_SLOW_MS` changes the 50.
 - **`zeroos-report`** over SSH prints the full report: version, channel, how long after the
   kernel ZeroShell started, CPU load, temperature and power warnings (`throttled`), memory, swap,
-  storage, the biggest processes, failed services, the last crashes and, with `sudo`, the errors
-  logged since boot. `zeroos-report --short` prints the one-line version and the issue link.
+  storage, how much of the home screen is in RAM, the slow moments since boot (the worst five,
+  and which apps), the biggest processes, failed services, the last crashes and, with `sudo`,
+  the errors logged since boot. `zeroos-report --short` prints the one-line version and the issue link.
 
 ```sh
 ssh -t pi@cardputer.local 'sudo zeroos-report'

@@ -3,7 +3,8 @@
 # (docs/UPDATE.md, "Reporting from a beta").
 #
 #   zeroos-report           the full report: version, boot time, CPU, memory,
-#                           temperature, power, crashes and errors from this boot
+#                           temperature, power, slow moments, crashes and errors
+#                           from this boot
 #   zeroos-report --short   one line of the main numbers, then a link that opens
 #                           a new GitHub issue with them as its title (System
 #                           Monitor's Report page shows both, the link as a QR code)
@@ -17,6 +18,10 @@ export LC_ALL=C   # urlencode works on bytes
 RELEASE=${ZEROOS_RELEASE:-/etc/zeroos-release}
 CONF=${ZEROOS_UPDATE_CONF:-/etc/zeroos/update.conf}
 ISSUES=https://github.com/hartj77-blip/CardPuter-OS.4ME-U/issues/new
+# ZeroShell's own notes (crashes, slow moments) are in the UI user's home,
+# uid 1000, also when this runs under sudo (HOME is root's then).
+STATE=${ZEROOS_STATE:-$(getent passwd 1000 2>/dev/null | cut -d: -f6)/.local/state/zeroos}
+CGROUP=${ZEROOS_CGROUP:-/sys/fs/cgroup/system.slice/zeroshell.service}
 
 version() { [ -r "$RELEASE" ] && awk 'NR==1 {print $2}' "$RELEASE"; }
 channel() {
@@ -47,9 +52,30 @@ restarts() { systemctl show -p NRestarts --value zeroshell.service 2>/dev/null; 
 throttled() { vcgencmd get_throttled 2>/dev/null | cut -d= -f2; }
 load() { cut -d' ' -f1-3 /proc/loadavg; }
 crashes() {
-    local f=${HOME:-/home/pi}/.local/state/zeroos/crashes.log n=0
+    local f=$STATE/crashes.log n=0
     [ -r "$f" ] && n=$(wc -l < "$f")
     echo "$n"
+}
+# The slow-frame log's lines since this boot ("date time app ms"; the beta
+# readout writes them, shell/src/ui/metrics.h).
+slow_lines() {
+    local since
+    since=$(date -d "@$(( $(date +%s) - $(cut -d. -f1 /proc/uptime) ))" '+%Y-%m-%d %H:%M:%S')
+    cat "$STATE/slow-frames.log.old" "$STATE/slow-frames.log" 2>/dev/null |
+        awk -v s="$since" 'NF == 4 && ($1 " " $2) >= s'
+}
+# ZeroShell's memory: how much is in RAM and swapped, and whether it is kept in RAM.
+ui_memory() {
+    local low cur swp
+    if [ ! -r "$CGROUP/memory.current" ]; then
+        echo "not kept in RAM (the kernel's memory controller is off)"
+        return
+    fi
+    cur=$(( $(cat "$CGROUP/memory.current") / 1048576 ))
+    swp=$(( $(cat "$CGROUP/memory.swap.current" 2>/dev/null || echo 0) / 1048576 ))
+    low=$(cat "$CGROUP/memory.low" 2>/dev/null)
+    [[ $low =~ ^[0-9]+$ ]] && low="$(( low / 1048576 )) MB kept in RAM" || low="not kept in RAM"
+    echo "$cur MB in RAM, $swp MB swapped; $low"
 }
 errors() { journalctl -b -p err --no-pager -q 2>/dev/null | wc -l; }
 
@@ -59,11 +85,13 @@ short() {
     total=$(kb MemTotal)
     used=$(( total - $(kb MemAvailable) ))
     t=$(temp_c)
-    echo "ZeroOS ${v:-?} ($(channel)), up $(uptime_h), shell up at ${home_s_:-?}s, RAM ${used}/${total} MB, ${t:-?} C, load $(load | cut -d' ' -f1), throttled ${thr_:-?}, crashes $(crashes), errors ${err_:-?}"
+    local slow
+    slow=$(slow_lines | wc -l)
+    echo "ZeroOS ${v:-?} ($(channel)), up $(uptime_h), shell up at ${home_s_:-?}s, RAM ${used}/${total} MB, ${t:-?} C, load $(load | cut -d' ' -f1), throttled ${thr_:-?}, crashes $(crashes), errors ${err_:-?}, slow $slow"
     # The same, short enough for a QR code a phone can read off the small
     # screen: it becomes the new issue's title; the details go in its text.
     printf '%s?title=%s\n' "$ISSUES" \
-        "$(urlencode "Beta ${v:-?} up$(uptime_h) sh${home_s_:-?}s ram${used}/${total} ${t:-?}C ld$(load | cut -d' ' -f1) thr${thr_:-?} cr$(crashes) err${err_:-?}")"
+        "$(urlencode "Beta ${v:-?} up$(uptime_h) sh${home_s_:-?}s ram${used}/${total} ${t:-?}C ld$(load | cut -d' ' -f1) thr${thr_:-?} cr$(crashes) err${err_:-?} slow$slow")"
 }
 
 urlencode() {
@@ -95,6 +123,20 @@ full() {
     echo "Memory         $((total - avail)) of $total MB used, $avail MB available, $(kb Cached) MB cache"
     echo "Swap           $(( $(kb SwapTotal) - $(kb SwapFree) )) of $(kb SwapTotal) MB used"
     echo "Storage        $(df -h / 2>/dev/null | awk 'NR==2 {print $3 " of " $2 " used"}')"
+    echo "Home screen    $(ui_memory)"
+    local slow
+    slow=$(slow_lines)
+    echo
+    if [ -z "$slow" ]; then
+        echo "Slow moments this boot: none logged (the beta readout logs them)"
+    else
+        echo "Slow moments this boot: $(wc -l <<< "$slow"), when the screen didn't answer for 50 ms or more."
+        echo "  Worst:"
+        sort -k4,4nr <<< "$slow" | head -5 | awk '{printf "    %5d ms  %s  %s\n", $4, $3, $2}'
+        echo "  By app (times, worst ms):"
+        awk '{n[$3]++; if ($4 > w[$3]) w[$3] = $4} END {for (a in n) printf "    %4d  %5d  %s\n", n[a], w[a], a}' <<< "$slow" |
+            sort -k1,1nr | head -6
+    fi
     echo
     echo "Biggest processes (MB):"
     ps -eo rss=,comm= --sort=-rss 2>/dev/null | head -5 | awk '{printf "  %6.1f  %s\n", $1 / 1024, $2}'
@@ -103,10 +145,10 @@ full() {
     echo
     echo "Failed services: ${failed:-none}" | tr '\n' ' '
     echo
-    if [ -r "${HOME:-/home/pi}/.local/state/zeroos/crashes.log" ]; then
+    if [ -r "$STATE/crashes.log" ]; then
         echo
         echo "Last crashes:"
-        tail -5 "${HOME:-/home/pi}/.local/state/zeroos/crashes.log" | sed 's/^/  /'
+        tail -5 "$STATE/crashes.log" | sed 's/^/  /'
     fi
     echo
     if [ "$(id -u)" = 0 ]; then
@@ -128,5 +170,5 @@ err_=""
 case "${1:-}" in
     --short) short ;;
     "") full ;;
-    *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    *) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

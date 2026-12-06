@@ -60,6 +60,14 @@ WatchdogSec=10
 NotifyAccess=main
 # Keep the UI responsive under memory pressure (512 MB RAM).
 OOMScoreAdjust=-500
+# And keep it in RAM: when memory runs short, the kernel swaps out other
+# services before the first 64 MB of ours (cgroup v2 memory.low). A home
+# screen that was swapped out had to be read back from zram before it could
+# answer, a pause on every return to it (seen in 0.9.13-rc2: ZeroShell 3 MB
+# resident of a 48 MB peak with a 120 MB speech model running). The share
+# comes from system.slice (system.slice.d/90-zeroos-ui.conf). Needs the
+# kernel's memory controller; zeroos-report says whether it is on.
+MemoryLow=64M
 Nice=-5
 
 [Install]
