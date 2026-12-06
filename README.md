@@ -495,12 +495,14 @@ separate package with its own version, so updating one app never touches another
 | Bjorn | Network reconnaissance that runs in the background, with a web dashboard on port 8000 |
 | Ragnar | A Bjorn-family network reconnaissance service, with a web dashboard on port 8000 |
 | Mesh | Meshtastic text messages over LoRa. Needs the Cap LoRa-1262 ([guide](docs/EXPANSION.md)) |
+| Reticulum | Encrypted messages over Reticulum (LXMF) with Sideband, NomadNet and MeshChat users: over your network, an internet hub, the Cap LoRa-1262 or a USB RNode ([guide](https://github.com/hartj77-blip/CardPuter-Apps.4ME-U/blob/main/apps/reticulum/README.md)) |
 | Grove | Drive a NeoPixel LED strip from the Grove port |
 | RF Tools | Spectrum, scanner, weather sensors, aircraft, APRS, FT8 and more. Needs an RTL-SDR dongle |
 
 Apps that need extra software bring it with them and take it away again when removed: Remote
 installs Tailscale, Sync installs Syncthing, DigiCam installs rpicam-apps-lite, Mesh installs
-meshtasticd, Maps installs gpsd and Navit, Pi-hole brings Pi-hole. None of that is on the base image.
+meshtasticd, Maps installs gpsd and Navit, Pi-hole brings Pi-hole, Reticulum brings Reticulum and
+LXMF. None of that is on the base image.
 
 Every app above can be tried without a Cardputer in the
 [browser emulator](https://hartj77-blip.github.io/emu-cardputer-os.4me-u/) ([its repository](https://github.com/hartj77-blip/emu-cardputer-os.4me-u)).
