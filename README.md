@@ -134,7 +134,7 @@ stand.
 | Watchdog restart and new apps on home after a terminal install | In CI on a PC (`shell/tests/watch_test.py`). Not yet seen on the device |
 | Word suggestions while typing | In CI: unit tests, and a word finished with Tab in Notes on the fake keyboard. Not yet tried on the device's own keyboard |
 | Boot time on the device | Measured on one unit: about 15 s from the kernel starting to the home screen on 0.9.13-rc1, where 0.9.12 took about 22 s ([Performance](docs/PERFORMANCE.md#boot)) |
-| Battery life, memory use on the device | Measured once, on one unit with several apps installed: 1.35 W idle with the screen on (about 4.8 hours), 197 MB of RAM in use ([Performance](docs/PERFORMANCE.md#on-a-unit-measured-and-estimated)). Not yet on a fresh image, with the screen off, or in each power profile. Numbers marked "estimate" are estimates |
+| Battery life, memory use on the device | Measured once, on one unit with several apps installed: about 1.4 W idle with the screen off (about 4.7 hours, more than it should be), 186 to 197 MB of RAM in use ([Performance](docs/PERFORMANCE.md#on-a-unit-measured-and-estimated)). Not yet on a fresh image, with the screen on, or in each power profile. Numbers marked "estimate" are estimates |
 
 In short: the software is checked heavily by machines, but a lot of it has not been touched by a
 person holding the device. If something doesn't work on yours,
@@ -1202,9 +1202,10 @@ gauge's own estimate is used for the first 30 seconds and while charging.
 What has been measured on a PC: ZeroShell peaked at 5.2 MB resident while opening every app in
 turn, and the arm64 binary is 1.1 MB. On one Cardputer Zero (0.9.13-rc1, with Tailscale, Mesh,
 Car, Car v2, Pi-hole and Dock installed): ZeroShell took 5.9 MB resident (9.0 MB at its peak), the
-home screen started about 15 s after the kernel, 197 MB of RAM was in use at idle, and the idle
-draw with the screen on was 1.35 W, about 4.8 hours on the battery. A fresh image, the screen-off
-draw and each power profile have not been measured, so those are still estimates. All the
+home screen started about 15 s after the kernel, 186 to 197 MB of RAM was in use at idle, and the
+idle draw with the screen off was about 1.4 W, about 4.7 hours on the battery and well above the
+estimate. A fresh image, the screen-on draw and each power profile have not been measured, so
+those are still estimates. All the
 numbers, how the estimates were worked out and how to measure them are in
 [Battery and performance](docs/PERFORMANCE.md).
 
