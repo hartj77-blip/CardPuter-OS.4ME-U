@@ -84,6 +84,7 @@ every key press shown. The apps have [their own video](https://github.com/hartj7
    - [Quick settings](#quick-settings)
    - [The keys for any screen](#the-keys-for-any-screen)
    - [Go home, lock the screen](#go-home-lock-the-screen)
+   - [Switch apps: Alt + Tab](#switch-apps-alt--tab)
    - [Typing: word suggestions](#typing-word-suggestions)
    - [Installing apps](#installing-apps)
    - [Updating ZeroOS](#updating-zeroos)
@@ -276,7 +277,7 @@ pinned apps, so 7 then 3 is Settings, then Display.
 
 The Cardputer has no keys to hold down comfortably, so **Shift**, **Fn** and **Sym** are sticky.
 Tap one and it applies to the next key only. Tap it twice and it stays on (its light blinks fast)
-until you tap it again. Holding it down works too. **Ctrl** applies to the next key only.
+until you tap it again. Holding it down works too. **Ctrl** and **Alt** apply to the next key only.
 
 ![In Notes: Shift then H types H; Shift twice locks it, ZERO is typed in capitals; Shift again unlocks; Sym twice types symbols until Sym is tapped again](docs/gifs/sticky-keys.gif)
 
@@ -304,6 +305,19 @@ shows the screen's menu.
 **Hold Esc** for just over half a second to go home from anywhere (in the Terminal, Ctrl + Q). **Hold Tab** to
 lock: the screen goes off. The next key shows the lock screen with the time and what's playing,
 and Tab unlocks.
+
+### Switch apps: Alt + Tab
+
+As on a PC: **hold Alt and press Tab** to see the apps you used last, newest first, with Home at
+the end. Each Tab moves one along (Shift + Tab or the arrows go back), and letting go of Alt opens
+the one picked. Esc puts the strip away. A quick Alt + Tab goes to the last app, and another goes
+back again. **Tap Alt, then Tab** does the same quick switch without holding anything.
+
+Only one app runs at a time, so switching closes the app you leave (it saves, just as with Esc)
+and opens the other one again. Music keeps playing. It works everywhere but the Terminal, the
+camera and M5Stack's apps, which have the keyboard to themselves. In the
+[browser simulator](https://hartj77-blip.github.io/emu-cardputer-os.4me-u/) use the on-screen
+Alt and Tab keys: your computer keeps Alt + Tab on its own keyboard for itself.
 
 ![Holding Esc goes home from Settings; holding Tab locks; A shows the lock screen; Tab unlocks](docs/gifs/home-and-lock.gif)
 
@@ -396,6 +410,7 @@ keyboard the arrows are Fn + F, Z, X and C.
 | 1 to 9 | Pick an item. In a list, the 1st to 9th row, like a phone menu (when you're not typing) |
 | 0 | Show the keys for the current screen (on a screen without a key bar: numbers on what 1 to 9 pick) |
 | Tab | Menu of everything you can do on the current screen (on screens using the new layout) |
+| Alt + Tab | Switch to an app you used lately: hold Alt, Tab to pick, let go of Alt to open. Tap Alt then Tab for the last app. See [Switch apps](#switch-apps-alt--tab) |
 | Ctrl + a letter | Run the menu item with that letter without opening the menu |
 | Fn + J (PRSC) | Screenshot of the screen, saved as a PNG in `~/Pictures/Screenshots` |
 | Fn + H (HELP) | Same as 0: the keys for the current screen |
@@ -412,7 +427,7 @@ On the home screen:
 | Esc | Clear the search |
 | Tab | Open All apps (every app, A to Z). There, Tab on an app, P, then 1 to 7 pins it on that key |
 
-Ctrl, Shift, Fn and Sym are sticky: tap one and then press the next key. Apps show their own keys
+Ctrl, Alt, Shift, Fn and Sym are sticky: tap one and then press the next key. Apps show their own keys
 on screen. For example, in Media Space pauses and Right skips to the next track, and in IR Remote L learns a button from
 another remote. The full list is in [Keys](docs/KEYS.md), and the reasoning behind the layout is
 in [UX](docs/UX.md).
@@ -743,8 +758,10 @@ gives up the keyboard), starts the program, and takes the screen back when the p
    doesn't affect another.
 3. `shell/src/platform/keys.cpp` turns evdev codes into characters and navigation keys. It has
    no LVGL or kernel headers, so it's unit tested on any machine (`shell/tests/keys_test.cpp`).
-   Ctrl is a plain key in M5's driver; ZeroShell makes a tapped Ctrl apply to the next key, like
-   the other modifiers.
+   Ctrl and Alt are plain keys in M5's driver; ZeroShell makes a tapped Ctrl or Alt apply to the
+   next key, like the other modifiers. Alt + Tab comes out as a key of its own, and letting go of
+   Alt afterwards as another, so the app switcher (`shell/src/ui/switcher.cpp`) knows when to open
+   the app picked.
 4. The kernel doesn't repeat held keys on this board (the device tree lacks autorepeat), so
    ZeroShell repeats them itself.
 5. The shell offers the key to the open app's `on_key()` first. If the app doesn't take it, the

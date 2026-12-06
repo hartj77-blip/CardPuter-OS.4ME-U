@@ -117,9 +117,14 @@ uint32_t fn_layer_key(uint32_t ch) {
 }
 
 uint32_t KeyTranslator::translate(uint16_t code) const {
+    bool alt = alt_l_ || alt_r_ || alt_once_;
+    // Shift + Tab on some keyboards is KEY_PREVIOUS.
+    if (alt && code == K_TAB) return (shift_l_ || shift_r_) ? kKeyAltShiftTab : kKeyAltTab;
+    if (alt && code == K_PREVIOUS) return kKeyAltShiftTab;
     if (uint32_t nav = navigation(code)) return nav;
     // Ctrl + a letter or Space is a command key (kKeyCtrl). Other Ctrl and
-    // Alt combinations are not text, and nothing uses them.
+    // Alt combinations (Alt + Tab aside, above) are not text, and nothing
+    // uses them.
     if (alt_l_ || alt_r_) return 0;
     if (ctrl_l_ || ctrl_r_ || ctrl_once_) {
         if (char c = letter(code)) return ctrl_key(c);
@@ -155,24 +160,49 @@ void KeyTranslator::feed(uint16_t code, int32_t value) {
             (code == K_LEFTCTRL ? ctrl_l_ : ctrl_r_) = down;
             if (!down && !ctrl_l_ && !ctrl_r_ && !ctrl_used_) ctrl_once_ = !ctrl_once_;
             return;
-        case K_LEFTALT: alt_l_ = down; return;
-        case K_RIGHTALT: alt_r_ = down; return;
+        case K_LEFTALT:
+        case K_RIGHTALT: {
+            // Sticky like Ctrl: a tap applies to the next key.
+            if (down && !alt_l_ && !alt_r_) alt_used_ = false;
+            (code == K_LEFTALT ? alt_l_ : alt_r_) = down;
+            if (down || alt_l_ || alt_r_) return;
+            if (!alt_used_) alt_once_ = !alt_once_;
+            if (alt_tabbed_) alt_released();
+            return;
+        }
         case K_CAPSLOCK: if (down) caps_ = !caps_; return;
         default: break;
     }
     if (down) {
         uint32_t key = translate(code);
         if (ctrl_l_ || ctrl_r_) ctrl_used_ = true;
+        if (alt_l_ || alt_r_) alt_used_ = true;
+        bool alt_tapped = alt_once_;
         ctrl_once_ = false;   // a tapped Ctrl is for this key only
+        alt_once_ = false;    // ...and a tapped Alt
         if (!key) return;
         if (held_code_) out_.push_back({held_key_, false});
         out_.push_back({key, true});
         held_code_ = code;
         held_key_ = key;
+        if (key == kKeyAltTab || key == kKeyAltShiftTab) {
+            alt_tabbed_ = true;
+            // Alt was tapped, not held: it is already up.
+            if (alt_tapped) alt_released();
+        }
     } else if (code == held_code_) {
         out_.push_back({held_key_, false});
         held_code_ = 0;
     }
+}
+
+// Alt let go after Alt + Tab: the switcher opens what it shows.
+void KeyTranslator::alt_released() {
+    alt_tabbed_ = false;
+    if (held_code_) out_.push_back({held_key_, false});
+    held_code_ = 0;
+    out_.push_back({kKeyAltUp, true});
+    out_.push_back({kKeyAltUp, false});
 }
 
 void KeyTranslator::reset() {
@@ -180,6 +210,7 @@ void KeyTranslator::reset() {
     held_code_ = 0;
     shift_l_ = shift_r_ = ctrl_l_ = ctrl_r_ = alt_l_ = alt_r_ = false;
     ctrl_once_ = ctrl_used_ = false;
+    alt_once_ = alt_used_ = alt_tabbed_ = false;
 }
 
 bool KeyTranslator::next(KeyEvent& e) {

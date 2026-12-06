@@ -33,6 +33,13 @@ constexpr bool is_shell_key(uint32_t key) { return key >= kKeyPlayPause && key <
 constexpr uint32_t kKeyCtrl = 0xE100;
 constexpr uint32_t ctrl_key(char c) { return kKeyCtrl + uint32_t((unsigned char)c); }
 constexpr bool is_ctrl_key(uint32_t key) { return key >= kKeyCtrl + ' ' && key <= kKeyCtrl + 'z'; }
+// Alt + Tab and Alt + Shift + Tab: the app switcher (ui/switcher.h). When Alt
+// is let go after either, kKeyAltUp comes as a press and release of its own,
+// and the switcher opens what was picked. A tapped Alt (down and up with no
+// key between) applies to the next key, so tap Alt then Tab switches straight
+// to the last app.
+constexpr uint32_t kKeyAltTab = 0xE020, kKeyAltShiftTab = 0xE021, kKeyAltUp = 0xE022;
+constexpr bool is_alt_tab_key(uint32_t key) { return key >= kKeyAltTab && key <= kKeyAltUp; }
 
 // The key the built-in keyboard's Fn layer puts on a letter (M5's
 // cardputerzero overlay, keymap2), for screens that use the Fn layer without
@@ -71,13 +78,20 @@ public:
     // next key, like the keyboard's own Shift, Fn and Sym. Tapping it again
     // cancels.
     bool ctrl_pending() const { return ctrl_once_; }
+    // The same for Alt.
+    bool alt_pending() const { return alt_once_; }
 
 private:
+    void alt_released();
+
     KeyLayout layout_;
     bool shift_l_ = false, shift_r_ = false, ctrl_l_ = false, ctrl_r_ = false, alt_l_ = false, alt_r_ = false;
     bool caps_ = false;
     bool ctrl_used_ = false;   // a key went down while Ctrl was held
     bool ctrl_once_ = false;   // Ctrl tapped: it applies to the next key
+    bool alt_used_ = false;    // a key went down while Alt was held
+    bool alt_once_ = false;    // Alt tapped: it applies to the next key
+    bool alt_tabbed_ = false;  // Alt + Tab sent: kKeyAltUp is due when Alt is let go
     // LVGL's keypad only notices a key going down after everything was up,
     // so only one key is "down" at a time: a second key pressed before the
     // first is let go (normal when typing fast) releases the first.

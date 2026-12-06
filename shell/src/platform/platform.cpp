@@ -63,6 +63,7 @@ void platform_set_low_power(bool) {}
 void platform_console_handoff(bool) {}
 bool platform_reclaim_console() { return false; }
 bool platform_ctrl_pending() { return false; }
+bool platform_alt_pending() { return false; }
 void platform_request_quit() {}
 
 // The simulator: a snapshot of the active screen (the window has no
@@ -375,6 +376,12 @@ bool platform_ctrl_pending() {
     return false;
 }
 
+bool platform_alt_pending() {
+    for (auto& k : g_kbs)
+        if (k.tr.alt_pending()) return true;
+    return false;
+}
+
 void platform_console_handoff(bool away) {
     tty_graphics(!away);
     // In text mode the console would show tty1's text (the boot log) for a
@@ -673,6 +680,7 @@ void platform_set_low_power(bool) {}
 void platform_console_handoff(bool) {}
 bool platform_reclaim_console() { return false; }
 bool platform_ctrl_pending() { return g_builtin.ctrl_pending() || g_usb.ctrl_pending(); }
+bool platform_alt_pending() { return g_builtin.alt_pending() || g_usb.alt_pending(); }
 void platform_request_quit() {}
 
 #else
@@ -816,6 +824,9 @@ int platform_run_script(const std::string& script) {
         else if (cmd == "tab") g_keys.push_back(9);
         else if (cmd == "prtsc") g_keys.push_back(kKeyPrintScreen);
         else if (cmd == "help") g_keys.push_back(kKeyHelp);
+        else if (cmd == "alttab") g_keys.push_back(kKeyAltTab);         // Alt held, Tab
+        else if (cmd == "altshifttab") g_keys.push_back(kKeyAltShiftTab);
+        else if (cmd == "altup") g_keys.push_back(kKeyAltUp);           // ...and Alt let go
         else if (cmd == "ctrl" && !arg.empty()) g_keys.push_back(ctrl_key(arg == "space" ? ' ' : arg[0]));
         else if (cmd == "hold") g_next_hold = uint32_t(std::atoi(arg.c_str()));
         else if (cmd == "type") for (char ch : arg) g_keys.push_back(uint32_t((unsigned char)ch));
@@ -841,6 +852,7 @@ void platform_set_low_power(bool) {}
 void platform_console_handoff(bool) {}
 bool platform_reclaim_console() { return false; }
 bool platform_ctrl_pending() { return false; }
+bool platform_alt_pending() { return false; }
 void platform_request_quit() {}
 
 #endif

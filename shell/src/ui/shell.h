@@ -31,6 +31,9 @@ public:
     // The welcome tour: its last page.
     void set_open_arg(const std::string& arg) { app_open_arg_ = arg; }
     void go_home();
+    // Alt + Tab picked this app (ui/switcher.h): open it in place of this
+    // one, with nothing to go back to (Esc there goes home).
+    void switch_app(const std::string& id);
     // Esc held down (keypad hook): close the panel and go home now.
     void hold_home();
     // Tab held down (LOCK on the key): the screen off now, and the lock
@@ -101,7 +104,7 @@ private:
     lv_obj_t* sb_time_ = nullptr;
     lv_obj_t* sb_title_ = nullptr;
     lv_obj_t* sb_icons_ = nullptr;
-    lv_obj_t* sb_ctrl_ = nullptr;    // "Ctrl": tapped, waiting for the next key
+    lv_obj_t* sb_ctrl_ = nullptr;    // "Ctrl" or "Alt": tapped, waiting for the next key
     lv_obj_t* toast_ = nullptr;
     lv_obj_t* blank_ = nullptr;     // simulator only: stands in for the backlight
     lv_timer_t* tick_timer_ = nullptr;
@@ -144,6 +147,8 @@ private:
 std::unique_ptr<App> make_launcher();
 // An app was opened (not home): it goes to the front of Home's Recent.
 void home_opened(const std::string& id);
+// Home's Recent, newest first: apps still on this device (Alt + Tab lists them).
+std::vector<std::string> home_recent();
 // The app list was read again while home is open: redraw it (ui/app_watch.cpp).
 void home_apps_changed();
 

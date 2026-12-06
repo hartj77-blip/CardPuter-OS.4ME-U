@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <cstring>
 #include <ctime>
 
 #include "hal/hal.h"
@@ -21,6 +22,7 @@
 #include "ui/solo.h"
 #include "ui/store.h"
 #include "ui/suggest_bar.h"
+#include "ui/switcher.h"
 #include "ui/sync.h"
 #include "ui/theme.h"
 #include "ui/tracker.h"
@@ -332,8 +334,8 @@ void Shell::build_statusbar() {
     sb_icons_ = label(bar, "", &zs_font_12, kText);
     lv_obj_align(sb_icons_, LV_ALIGN_RIGHT_MID, 0, 0);
 
-    // Ctrl tapped and waiting for its key, as the keyboard's LEDs show Shift,
-    // Fn and Sym. Placed when shown, just right of the title.
+    // Ctrl (or Alt) tapped and waiting for its key, as the keyboard's LEDs
+    // show Shift, Fn and Sym. Placed when shown, just right of the title.
     sb_ctrl_ = lv_obj_create(bar);
     style_plain(sb_ctrl_);
     lv_obj_set_size(sb_ctrl_, LV_SIZE_CONTENT, 14);
@@ -408,8 +410,14 @@ void Shell::tick_cb(lv_timer_t* t) {
     auto* s = static_cast<Shell*>(lv_timer_get_user_data(t));
     hal().poll();
     power().tick(lv_tick_get());
-    if (platform_ctrl_pending() == lv_obj_has_flag(s->sb_ctrl_, LV_OBJ_FLAG_HIDDEN)) {
-        if (platform_ctrl_pending()) {
+    // Ctrl or Alt tapped: the chip says which.
+    bool ctrl = platform_ctrl_pending(), alt = platform_alt_pending();
+    const char* chip = ctrl && alt ? "Ctrl Alt" : ctrl ? "Ctrl" : alt ? "Alt" : "";
+    lv_obj_t* chip_label = lv_obj_get_child(s->sb_ctrl_, 0);
+    bool chip_changed = chip[0] && std::strcmp(lv_label_get_text(chip_label), chip) != 0;
+    if (chip_changed) lv_label_set_text(chip_label, chip);
+    if (chip_changed || bool(chip[0]) == lv_obj_has_flag(s->sb_ctrl_, LV_OBJ_FLAG_HIDDEN)) {
+        if (chip[0]) {
             // After the app's title, whose width varies; at the left on home, which has none.
             if (lv_label_get_text(s->sb_title_)[0])
                 lv_obj_align_to(s->sb_ctrl_, s->sb_title_, LV_ALIGN_OUT_RIGHT_MID, 6, 0);
@@ -522,6 +530,7 @@ void Shell::tick_cb(lv_timer_t* t) {
 void Shell::switch_to(std::unique_ptr<App> app, const std::string& title) {
     ++app_generation_;
     fn_layer_ = false;
+    switcher_close();
     number_hints_hide();
     quick_panel_close();
     actions_confirm_close();
@@ -615,6 +624,16 @@ void Shell::go_home() {
     back_.clear();
 }
 
+void Shell::switch_app(const std::string& id) {
+    if (id == "home") {
+        go_home();
+        return;
+    }
+    pending_ = id;
+    app_arg_.clear();
+    back_.clear();
+}
+
 void Shell::set_actions(std::vector<Action> actions) {
     actions_set(std::move(actions));
     fit_app_root();
@@ -631,6 +650,7 @@ void Shell::hold_lock() {
     // The terminal or camera has the screen (and Tab). In an app's own
     // process, the home screen behind it does the locking.
     if (handoff_ || solo_) return;
+    switcher_close();
     // Tab opened the menu on the press: put it away, so the screen comes back
     // as it was.
     actions_menu_close();
@@ -665,6 +685,7 @@ void Shell::screenshot() {
 void Shell::hold_home() {
     if (handoff_) return;   // the terminal or camera has the screen
     if (quick_panel_is_open()) quick_panel_close();
+    switcher_close();
     actions_menu_close();
     actions_sheet_close();
     actions_confirm_close();
@@ -779,6 +800,14 @@ bool Shell::handle_key(uint32_t key) {
         last_key_ = key;
         screenshot();
         return true;
+    }
+    // Alt + Tab (ui/switcher.h): whatever is open, text box or not. While
+    // its strip is up, it takes every key.
+    if (is_alt_tab_key(key) || switcher_is_open()) {
+        last_key_ = key;
+        bool used = switcher_key(key);
+        apply_pending();
+        return used;
     }
     // Screens that need no typing (the home screen, the taskbar panel) get
     // the Fn layer without Fn held: f/z/x/c are arrows, a/s/d volume, and so
