@@ -168,8 +168,28 @@ if [ "$QUICK" = 1 ]; then
 fi
 
 echo
+# "on, brightness 120/255", "off" or "unknown": on battery the screen turns
+# itself off after a minute untouched, so a sample is often a screen-off one.
+screen_state() {
+    local d b m p
+    for d in /sys/class/backlight/*/; do
+        [ -r "$d/brightness" ] || continue
+        b=$(rd "$d/brightness"); m=$(rd "$d/max_brightness"); p=$(rd "$d/bl_power")
+        if [ "${p:-0}" != 0 ] || [ "${b:-0}" = 0 ]; then echo off; else echo "on, brightness $b/${m:-?}"; fi
+        return
+    done
+    echo unknown
+}
+# "pid name ticks" for every process: CPU time used so far.
+proc_ticks() {
+    awk '{ pid = $1; sub(/^[^(]*\(/, ""); name = $0; sub(/\)[^)]*$/, "", name); sub(/^.*\) /, ""); gsub(/ /, "_", name)
+           print pid, name, $12 + $13 }' /proc/[0-9]*/stat 2>/dev/null
+}
+
 echo "## Idle CPU and power (${SAMPLE} s sample)"
 echo
+screen0=$(screen_state)
+ticks0=$(mktemp); proc_ticks > "$ticks0"
 read -r b0 t0 <<<"$(cpu_busy)"
 n=0; sum_mw=0; min_mw=999999; max_mw=0
 status=$(rd "$bat/status")
@@ -191,6 +211,7 @@ busy=$(awk -v b=$((b1 - b0)) -v t=$((t1 - t0)) 'BEGIN { if (t > 0) printf "%.1f"
 echo "| | |"
 echo "| --- | --- |"
 echo "| CPU busy (all 4 cores) | ${busy}% |"
+echo "| Screen at the start / end | ${screen0} / $(screen_state) |"
 if [ "$n" -gt 0 ]; then
     avg=$((sum_mw / n))
     echo "| Battery status | ${status:-unknown} |"
@@ -202,5 +223,18 @@ if [ "$n" -gt 0 ]; then
 else
     echo "| Power draw | no fuel gauge found |"
 fi
+echo
+echo "### Busiest processes during the sample"
+echo
+echo "Share of one core. A program that started and ended inside the sample isn't counted."
+echo
+echo "| % | Process |"
+echo "| ---: | --- |"
+proc_ticks | awk -v hz="$(getconf CLK_TCK)" -v secs="$SAMPLE" '
+    NR == FNR { was[$1 " " $2] = $3; next }
+    ($1 " " $2) in was { d = $3 - was[$1 " " $2]; if (d > 0) use[$2] += d }
+    END { for (n in use) printf "%.1f %s\n", 100 * use[n] / hz / secs, n }' "$ticks0" - |
+    sort -rn | head -8 | awk '{ printf "| %s | %s |\n", $1, $2 }'
+rm -f "$ticks0"
 echo
 echo "Saved to $OUT" >&2

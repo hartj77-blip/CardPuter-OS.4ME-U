@@ -150,9 +150,9 @@ ZeroShell runs as `pi`; `zeroshell.service` runs `/usr/lib/zeroos/power-perms`
 as root first, which lets the `video` group change the CPU governor and top
 speed and blank the panel.
 
-Measured so far: 1.35 W idle with the screen on, in the table under "On a
-unit". Still to measure on the unit: the draw in each profile with the
-screen on, dimmed and off, and on a fresh image; whether the speaker amplifier draws power while silent; how
+Measured so far: 1.35 to 1.41 W idle with the screen off and several apps
+installed, in the table under "On a unit". Still to measure on the unit: the
+draw in each profile with the screen on and dimmed, and on a fresh image; whether the speaker amplifier draws power while silent; how
 much Wi-Fi power save and Bluetooth off actually save.
 
 ## Measured so far
@@ -174,8 +174,11 @@ under Memory → This UI.
 ## On a unit: measured and estimated
 
 Measured on one Cardputer Zero with `zeroos-measure -s 300` (0.9.13-rc1,
-2026-12-06), 7 minutes after boot, on battery, screen on, Wi-Fi connected,
-one SSH session open. It was not a fresh image: Tailscale, Mesh (with
+2026-12-06), twice: 7 and 26 minutes after boot, on battery, Wi-Fi
+connected, one SSH session open, the device left alone. The screen was off
+both times: on battery it turns itself off after a minute untouched, and
+both reports show the screen-off CPU setting (`powersave`, 600 MHz). Where
+the two runs differ, both numbers are given. It was not a fresh image: Tailscale, Mesh (with
 `meshtasticd`), Car, Car v2, Pi-hole and Dock were installed, and their
 services were running. A fresh image has not been measured yet, so its
 column is still an estimate. Nobody has run the stock M5 image through the
@@ -184,26 +187,28 @@ same script yet.
 | | Stock M5 image | ZeroOS, fresh image (estimate) | ZeroOS, measured with those apps |
 | --- | --- | --- | --- |
 | RAM visible to Linux | ~440 MB | ~470 MB (smaller GPU split) | 414.8 MB with `gpu_mem=64` (Dock installed) |
-| In use at idle (total - available) | **(measure)** | 90-120 MB | 196.5 MB, and 30.1 MB more in zram |
-| Available to apps at idle | **(measure)** | 340-380 MB | 218.3 MB |
+| In use at idle (total - available) | **(measure)** | 90-120 MB | 196.5 and 186.4 MB, with 30.1 and 49.3 MB more in zram |
+| Available to apps at idle | **(measure)** | 340-380 MB | 218.3 and 228.4 MB |
 | Usable memory with zram full | n/a | about 600-750 MB worth of apps | not measured |
 | Boot to UI | **(measure)** | 14-15 s | about 15 s from the kernel starting (0.9.12: about 22 s), see "Boot" |
-| Services running | **(measure)** | ~15 | 24 |
-| Idle CPU (screen on, Wi-Fi up) | **(measure)** | under 3% | 5.9% of the four cores, at 600 MHz (the `powersave` governor) |
-| Idle power, screen on | **(measure)** | 0.7-1.0 W, about 6-9 h on the 1750 mAh cell | 1.35 W on average (1.30 to 1.84 W), about 4.8 h; brightness not noted |
-| Idle power, screen off | **(measure)** | 0.4-0.6 W, 11-16 h | not measured |
+| Services running | **(measure)** | ~15 | 24 and 23 |
+| Idle CPU (Wi-Fi up) | **(measure)** | under 3% with the screen on | 5.9% and 6.6% of the four cores with the screen off, at 600 MHz |
+| Idle power, screen on | **(measure)** | 0.7-1.0 W, about 6-9 h on the 1750 mAh cell | not measured |
+| Idle power, screen off | **(measure)** | 0.4-0.6 W, 11-16 h | 1.35 and 1.41 W on average (1.30 to 1.84 W), about 4.6 to 4.8 h |
 
 What the measured column shows:
 
-- The idle draw is above the estimate. The apps' services are part of it,
-  and so is the screen; which costs what is the next thing to measure.
-- Two minutes after boot the same unit had 297.8 MB in use. Car v2's
-  **Directions** was on, and its listener had loaded the speech model (114.8
-  MB resident; 130.5 MB on 0.9.12). It lets the model go after five minutes
-  of quiet and was down to 13.7 MB by the later report. Part of the 300 s
-  power sample may have been taken while it was still loaded.
-- zram held 26.6 MB of data in 10.3 MB of RAM (3.96x); nothing had been
-  written back to the card.
+- With the screen off this unit draws two to three times the estimate, and
+  about a quarter of one core is busy with nobody using it. That is the
+  first thing to track down: `zeroos-measure` now lists the busiest
+  processes during the sample, and says whether the screen was on.
+- It isn't Car v2's **Directions**. Its listener loads a speech model at the
+  first loud sound (114.8 MB resident two minutes after boot, when 297.8 MB
+  was in use) and lets it go after five minutes of quiet. It was loaded for
+  part of the first sample and gone before the second, and the second drew
+  no less.
+- zram held 26.6 MB of data in 10.3 MB of RAM (3.96x), then 43.7 MB in
+  15.9 MB (3.54x); nothing had been written back to the card.
 - `bluetooth.service`, PipeWire and WirePlumber were running, with Car and
   Car v2 installed. Whether they stay down on a fresh image
   ("Started when needed") is still to check.
@@ -282,7 +287,7 @@ ZeroOS ships `zeroos-measure`. It also runs on M5's stock image (copy
 `image/stage-zeroos/files/zeroos-measure` across), so we can compare them.
 
 ```sh
-zeroos-measure            # full report: boot, memory, zram, processes, CPU, 60 s idle power
+zeroos-measure            # full report: boot, memory, zram, processes, CPU, 60 s idle power, busiest processes
 zeroos-measure -s 300     # sample idle power for 5 minutes (better runtime estimate)
 zeroos-measure --quick    # skip the CPU and power samples
 ```
@@ -293,9 +298,13 @@ For a fair comparison:
 
 1. Flash the image, boot, connect Wi-Fi, then reboot.
 2. Wait 3 minutes after the UI appears, so first-boot jobs have finished.
-3. Unplug USB power, screen on, Wi-Fi connected, nothing playing.
-4. Run `zeroos-measure -s 300` over ssh and leave the device alone.
-5. Do the same on the stock image, then paste both reports into an issue or
+3. Unplug USB power, Wi-Fi connected, nothing playing.
+4. Run `zeroos-measure -s 300` over ssh and leave the device alone. On
+   battery the screen turns off after a minute, so this is the screen-off
+   number; the report says which it was.
+5. For the screen-on number, set Settings > Display > Screen off after to
+   Never first, run it again, and put the setting back.
+6. Do the same on the stock image, then paste both reports into an issue or
    below.
 
 The System app (Memory page) shows the live view of the same numbers: RAM
