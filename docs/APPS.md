@@ -311,6 +311,14 @@ It builds against this repository (pinned there as `base/`), using three things 
 A screen says what its keys do with `shell_set_actions()` (`ui/app.h`): the shell then draws the
 soft-key bar, the Tab menu and Ctrl + letter shortcuts from that one list. See [UX.md](UX.md).
 
+An app whose service keeps working after you leave the app (Ragnar, Bjorn) installs a file named
+after its app id in `/usr/lib/zeroos/background/`, listing its systemd units, the main one
+first (`ragnar.service zeroos-ragnar-lan.service`). While the main unit runs, ZeroShell shows the
+app's icon in the status bar and a green dot on it in the Alt + Tab strip, where Close App (Del)
+runs `systemctl stop --no-block` on every unit listed, so the app's polkit rule must let the UI
+user stop them. See `shell/src/ui/background.h`. Give such a service a low priority
+(`Nice=`, `CPUWeight=`, `IOSchedulingClass=idle`) so the screen and music stay smooth.
+
 New apps go there, not here. The apps still in `shell/src/apps/` and `image/apps/` are the
 fallback copies; they will be removed once a device has installed from the apps repository.
 Don't change an app in both places: change it in the apps repository.

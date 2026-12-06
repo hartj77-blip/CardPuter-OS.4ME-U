@@ -32,7 +32,7 @@ after updating.
 | Fn + J (PRSC) | Screenshot: saved as a PNG in ~/Pictures/Screenshots |
 | Fn + H (HELP) | Show every key for this screen, the same as 0 |
 | Ctrl + Space | Open or close the taskbar panel, from anywhere but the Terminal, even while typing |
-| Alt + Tab | Switch apps, as on a PC: hold Alt and press Tab for a strip of the apps used last (newest first, Home last), Tab again to move on, Shift + Tab or the arrows to go back, let go of Alt to open. Esc puts it away. A quick Alt + Tab goes to the last app. Even while typing; not in the Terminal, the camera or M5Stack apps |
+| Alt + Tab | Switch apps, as on a PC: hold Alt and press Tab for a strip of the apps used last (newest first, Home last), Tab again to move on, Shift + Tab or the arrows to go back, let go of Alt to open. Esc puts it away. A quick Alt + Tab goes to the last app. Del is Close App: the app leaves the strip and Recent, and what it runs in the background (a green dot on its icon) stops. Even while typing; not in the Terminal, the camera or M5Stack apps |
 | 1 to 9 | Pick the 1st to 9th item on screen: the same as moving to it and pressing Enter |
 | 0 | Show every key for this screen. On screens not moved over yet, show which number is which |
 
@@ -42,7 +42,8 @@ Media.
 
 Like Shift, Fn and Sym, Ctrl and Alt don't need holding: tap Ctrl and the status bar shows **Ctrl**
 until you press the next key (Alt shows **Alt**). Tap it again to cancel. Holding it down works
-too. Tap Alt, then Tab, switches straight to the last app.
+too. Tap Alt, then Tab, opens the Alt + Tab strip without holding anything; it stays up until
+Enter (open) or Esc.
 
 Only one app runs at a time: Alt + Tab closes the app you leave (it saves, as on Esc) and opens
 the other again, and Esc there goes home rather than back.

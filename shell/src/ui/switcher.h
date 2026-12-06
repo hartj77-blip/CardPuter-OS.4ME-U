@@ -4,8 +4,12 @@
 // screen, newest first, with the one before this one picked. Each Tab moves
 // on one (Shift + Tab, or Left/Up, goes back); let go of Alt and it opens.
 // Esc puts the strip away. A quick Alt + Tab is the last app, so pressing it
-// again goes back to where you were. Tap Alt, then Tab, does the same with
-// one finger. Home is in the strip too, last.
+// again goes back to where you were. Tap Alt, then Tab, opens the strip
+// without holding anything; then Enter opens. Home is in the strip too, last.
+//
+// Del (Backspace) is Close App: the picked app leaves the strip and Recent,
+// and if it works in the background (ui/background.h; a green dot on its
+// icon), that stops too.
 //
 // Only one app runs at a time in ZeroShell: switching closes the open app
 // (it saves, as on Esc) and opens the other one again. The list is home's
@@ -28,6 +32,6 @@ void switcher_close();
 // What the strip lists, in order, and which it picks first, for the open
 // app `current` and home's Recent.
 std::vector<std::string> switcher_entries(const std::string& current, const std::vector<std::string>& recent,
-                                          int* first);
+                                          const std::vector<std::string>& running, int* first);
 
 }  // namespace zs

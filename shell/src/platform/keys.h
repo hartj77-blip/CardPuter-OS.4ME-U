@@ -36,8 +36,8 @@ constexpr bool is_ctrl_key(uint32_t key) { return key >= kKeyCtrl + ' ' && key <
 // Alt + Tab and Alt + Shift + Tab: the app switcher (ui/switcher.h). When Alt
 // is let go after either, kKeyAltUp comes as a press and release of its own,
 // and the switcher opens what was picked. A tapped Alt (down and up with no
-// key between) applies to the next key, so tap Alt then Tab switches straight
-// to the last app.
+// key between) applies to the next key: tap Alt then Tab opens the switcher
+// without holding anything, and it stays up until Enter or Esc.
 constexpr uint32_t kKeyAltTab = 0xE020, kKeyAltShiftTab = 0xE021, kKeyAltUp = 0xE022;
 constexpr bool is_alt_tab_key(uint32_t key) { return key >= kKeyAltTab && key <= kKeyAltUp; }
 

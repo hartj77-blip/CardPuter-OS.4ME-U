@@ -311,13 +311,21 @@ and Tab unlocks.
 As on a PC: **hold Alt and press Tab** to see the apps you used last, newest first, with Home at
 the end. Each Tab moves one along (Shift + Tab or the arrows go back), and letting go of Alt opens
 the one picked. Esc puts the strip away. A quick Alt + Tab goes to the last app, and another goes
-back again. **Tap Alt, then Tab** does the same quick switch without holding anything.
+back again. **Tap Alt, then Tab** opens the strip without holding anything: Tab moves along, Enter
+opens, Esc puts it away.
 
-Only one app runs at a time, so switching closes the app you leave (it saves, just as with Esc)
-and opens the other one again. Music keeps playing. It works everywhere but the Terminal, the
-camera and M5Stack's apps, which have the keyboard to themselves. In the
-[browser simulator](https://hartj77-blip.github.io/emu-cardputer-os.4me-u/) use the on-screen
-Alt and Tab keys: your computer keeps Alt + Tab on its own keyboard for itself.
+**Del** in the strip is **Close App**: the app picked leaves the strip and Recent, and anything it
+still runs in the background stops too. Closing the app that's open takes you home.
+
+Only one app's screen is open at a time, so switching closes the app you leave (it saves, just as
+with Esc) and opens the other one again. Music keeps playing. Some apps keep working after you
+leave them, such as Ragnar and Bjorn, which scan the network until they're turned off. While one
+does, its icon shows in the status bar, and the strip marks it with a green dot; Close App stops it.
+
+Alt + Tab works everywhere but the Terminal, the camera and M5Stack's apps, which have the
+keyboard to themselves. In the [browser simulator](https://hartj77-blip.github.io/emu-cardputer-os.4me-u/)
+use the on-screen Alt and Tab keys (tap Alt, then Tab): your computer keeps Alt + Tab on its own
+keyboard for itself.
 
 ![Holding Esc goes home from Settings; holding Tab locks; A shows the lock screen; Tab unlocks](docs/gifs/home-and-lock.gif)
 
@@ -415,7 +423,7 @@ keyboard the arrows are Fn + F, Z, X and C.
 | 1 to 9 | Pick an item. In a list, the 1st to 9th row, like a phone menu (when you're not typing) |
 | 0 | Show the keys for the current screen (on a screen without a key bar: numbers on what 1 to 9 pick) |
 | Tab | Menu of everything you can do on the current screen (on screens using the new layout) |
-| Alt + Tab | Switch to an app you used lately: hold Alt, Tab to pick, let go of Alt to open. Tap Alt then Tab for the last app. See [Switch apps](#switch-apps-alt--tab) |
+| Alt + Tab | Switch to an app you used lately: hold Alt, Tab to pick, let go of Alt to open (or tap Alt, Tab to pick, Enter). Del there is Close App. See [Switch apps](#switch-apps-alt--tab) |
 | Ctrl + a letter | Run the menu item with that letter without opening the menu |
 | Fn + J (PRSC) | Screenshot of the screen, saved as a PNG in `~/Pictures/Screenshots` |
 | Fn + H (HELP) | Same as 0: the keys for the current screen |
@@ -766,7 +774,9 @@ gives up the keyboard), starts the program, and takes the screen back when the p
    Ctrl and Alt are plain keys in M5's driver; ZeroShell makes a tapped Ctrl or Alt apply to the
    next key, like the other modifiers. Alt + Tab comes out as a key of its own, and letting go of
    Alt afterwards as another, so the app switcher (`shell/src/ui/switcher.cpp`) knows when to open
-   the app picked.
+   the app picked. Apps that keep a service running after you leave them say so with a file in
+   `/usr/lib/zeroos/background/` (`shell/src/ui/background.h`); the status bar and the strip read
+   from the service's cgroup whether it's running, and Close App stops it.
 4. The kernel doesn't repeat held keys on this board (the device tree lacks autorepeat), so
    ZeroShell repeats them itself.
 5. The shell offers the key to the open app's `on_key()` first. If the app doesn't take it, the
