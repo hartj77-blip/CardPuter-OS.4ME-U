@@ -48,7 +48,7 @@ builds on.
 </tr>
 </table>
 
-The home screen and five of the 30 apps you can install, taken in the
+The home screen and five of the 33 apps you can install, taken in the
 [browser simulator](https://hartj77-blip.github.io/emu-cardputer-os.4me-u/), so the hardware and
 server numbers are made up. [More screenshots](https://github.com/hartj77-blip/CardPuter-Apps.4ME-U#a-look-at-the-apps)
 are in the apps repository.
