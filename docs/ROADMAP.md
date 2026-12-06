@@ -69,7 +69,7 @@ stays the OS. See [APPS.md](APPS.md#where-apps-come-from).
 1. **Apps repository publishes the apps, and devices read it first.** *(done in software)* This
    repository's releases still carry the apps as a fallback.
 2. **Check on a device:** install and update an app from the apps repository.
-3. **New apps land there:** Net Tools, Router, Grove, and RF Tools from cardputer-zero-rf.
+3. **New apps land there.** *(done: Net Tools, Router, Grove and RF Tools, and every app since)*
 4. **Remove the apps from this repository:** the app code in `shell/src/apps/`, `image/apps/*.pkg`
    and their docs. The release then stops building apps, and checks that the apps repository has
    builds for its app level before it publishes. The SD card image takes its preinstalled apps
@@ -86,6 +86,6 @@ stays the OS. See [APPS.md](APPS.md#where-apps-come-from).
 
 ## Done so far (Phase 0)
 
-ZeroShell with 10 apps (Files, Notes, Media, Wi-Fi, IR Remote, Compass, Battery, Clock, System,
-Settings) running in a desktop and browser simulator; a hardware layer with simulated and Linux
+ZeroShell with its first apps (Files, Notes, Media, IR Remote, Compass, Clock, System, Settings; the
+list now is in the [README](../README.md)) running in a desktop and browser simulator; a hardware layer with simulated and Linux
 backends; the image builder on M5's pinned pi-gen; CI with screenshots, an arm64 build and the browser build.

@@ -18,8 +18,9 @@ the IR Remote app and the hardware layer share, with no LVGL in it so it is unit
 - **LVGL 9.2** (pinned), 16-bit color, the Ubuntu typeface (`shell/src/fonts/`, made by `shell/tools/fonts.sh`). One binary, four backends chosen at
   build time: `sim` (SDL2 window), `device` (the LCD's framebuffer, found via `/dev/fb_lcd` + evdev keyboard), `headless` (renders to
   files, drives CI screenshots and smoke tests), `web` (WebAssembly in a browser, for the demo).
-- **Key routing.** The shell wraps the keypad driver, so every key press goes first to the current
-  app's `on_key()`, then to shell keys (Esc = back, Up/Down = move focus, the Fn layer's volume,
+- **Key routing.** The shell wraps the keypad driver. Print screen and Alt + Tab (the app switcher,
+  `ui/switcher.h`, which takes every key while its strip is up) come first, whatever is open. Every other
+  key press goes first to the current app's `on_key()`, then to shell keys (Esc = back, Up/Down = move focus, the Fn layer's volume,
   brightness and media keys, and away from a text box the number keys of [KEYS.md](KEYS.md)), and
   only then to the focused LVGL widget. This is how an app can use letters as shortcuts while text
   fields still type. A screen that needs no typing calls `shell_set_fn_layer(true)` (the home screen
