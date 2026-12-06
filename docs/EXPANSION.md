@@ -98,6 +98,10 @@ it at the same time as clients of Mesh's radio (the Meshtastic API on port 4403)
 radio goes back to MeshZero after a few seconds if MeshZero is set to run (its service is enabled),
 so MeshZero works on its own again. **LoRa Scanner** waits while Mesh has the radio. **MeshTerm**
 speaks MeshCore, a different network, so it can only have the radio while Mesh is off.
+**[Reticulum](https://github.com/hartj77-blip/CardPuter-Apps.4ME-U/blob/main/apps/reticulum/README.md)**
+(from the Apps app) speaks Reticulum, another network: turning its **Cap LoRa-1262** link on asks,
+then turns Mesh off, and Reticulum keeps the radio until you turn that link off again. Turn
+MeshZero's service off too if it's set to run, or it takes the radio back.
 
 ## How it works
 
