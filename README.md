@@ -132,7 +132,8 @@ stand.
 | Boots and runs on a real Cardputer Zero | Partly. Owners have run it; most apps have not been checked on the device yet |
 | Watchdog restart and new apps on home after a terminal install | In CI on a PC (`shell/tests/watch_test.py`). Not yet seen on the device |
 | Word suggestions while typing | In CI: unit tests, and a word finished with Tab in Notes on the fake keyboard. Not yet tried on the device's own keyboard |
-| Battery life, boot time, memory use on the device | Not measured yet. Numbers in this README marked "estimate" are estimates |
+| Boot time on the device | Measured once, on 0.9.12: about 22 s from the kernel starting to the home screen ([Performance](docs/PERFORMANCE.md#boot)). The change that should take about 7 s off it has not been timed yet |
+| Battery life, memory use on the device | Not measured yet. Numbers in this README marked "estimate" are estimates |
 
 In short: the software is checked heavily by machines, but a lot of it has not been touched by a
 person holding the device. If something doesn't work on yours,
@@ -647,9 +648,12 @@ on a PC, in a browser and in CI, with simulated hardware behind them.
 3. systemd loads the LCD's driver chain first, in order (`/etc/modules-load.d/zeroos-lcd.conf`:
    I2C bus, M5's IO expander, backlight, SPI bus, M5's panel driver). Left to udev, the LCD came
    up about 15 seconds into the boot, behind every other device.
-4. `zeroshell.service` starts once the user session for uid 1000 is up (PipeWire's sockets are
-   there; PipeWire itself starts with the first sound, see
-   [Memory, CPU and battery](#memory-cpu-and-battery)). Before ZeroShell itself, a small root script,
+4. `zeroshell.service` starts as soon as the basic system and `/run/user/1000` are there. It
+   doesn't wait for NetworkManager or for the user session of uid 1000 (PipeWire's sockets):
+   on a Cardputer Zero those two held the home screen until 17 seconds into the boot. They
+   start beside it, so the Wi-Fi icon can show "off" for the first few seconds, and PipeWire
+   itself starts with the first sound, see
+   [Memory, CPU and battery](#memory-cpu-and-battery). Before ZeroShell itself, a small root script,
    `/usr/lib/zeroos/power-perms`, lets the `video` group change the CPU governor and blank the
    panel. That's the only part of starting the UI that runs as root.
 5. ZeroShell starts as uid 1000, not root, on `tty1`. It puts the console into graphics mode with

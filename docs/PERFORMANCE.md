@@ -28,6 +28,7 @@ as they come in.
 | PipeWire and bluetoothd run only while needed | `shell/src/hal/demand.h`, `linux_hal.cpp`, `stage-zeroos/package.sh` | Sound and Bluetooth used to sit in memory from boot whether used or not. See "Started when needed". |
 | The status bar starts no programs while nothing changes | `shell/src/hal/demand.h`, `linux_hal.cpp` | It used to run about seven (`nmcli`, `bluetoothctl`, `rfkill`...) every 2 s, and `wpctl` every second, screen on or off. See "Started when needed". |
 | LCD driver chain loaded first | `payload.sh` (`modules-load.d/zeroos-lcd.conf`) | The home screen waits for the LCD; left to udev it came up about 15 s in. |
+| Home screen doesn't wait for NetworkManager or the user session | `files/zeroshell.service`, `shell/src/hal/linux_hal.cpp` | They held it until 17 s into the boot on a Cardputer Zero; see "Boot". |
 | UI doesn't wait for the expansion 5 V | `files/zeroos-power-perms` | Used to hold the home screen up to 10 s more; udev and ZeroShell already pick it up whenever it appears. |
 | Removed: armhf, nexmon, plymouth, desktop packages | `stage-zeroos/01-run.sh` | Smaller image, fewer things starting. |
 | ZeroShell instead of a desktop | `shell/` | One small C++ process (LVGL) with a fixed 512 KB UI memory pool. |
@@ -175,7 +176,7 @@ System app shows the real number under Memory → This UI.
 | In use at idle (total - available) | **(measure)** | 90-120 MB |
 | Available to apps at idle | **(measure)** | 340-380 MB |
 | Usable memory with zram full | n/a | about 600-750 MB worth of apps |
-| Boot to UI | **(measure)** | 10-12 s with the LCD driver loaded early, see "Boot" |
+| Boot to UI | **(measure)** | 0.9.12, measured: about 22 s from the kernel starting. Expected 14-15 s once the home screen no longer waits for the network **(measure)**, see "Boot" |
 | Services running | **(measure)** | ~15 |
 | Idle CPU (screen on, Wi-Fi up) | **(measure)** | under 3% |
 | Idle power, screen on | **(measure)** | 0.7-1.0 W, about 6-9 h on the 1750 mAh cell |
@@ -195,7 +196,34 @@ about 15 s into the boot: the driver sits behind the I2C IO expander (which
 drives the backlight) and waited its turn behind every other device. ZeroOS
 now loads that chain first (`/etc/modules-load.d/zeroos-lcd.conf`: I2C bus, IO
 expander, backlight, SPI bus, M5's panel driver), so the screen should be up
-within a few seconds of Linux starting **(measure)**.
+within a few seconds of Linux starting. Measured on a Cardputer Zero (0.9.12,
+2026-12-06): the IO expander is up 8.5 s after power on, which is 4.3 s into
+userspace, so the LCD is no longer what the home screen waits for.
+
+What it waited for on that boot (4.25 s kernel, 18.5 s userspace, 22.7 s in
+all, with Tailscale, Mesh, Car and Pi-hole installed):
+
+| | Seconds into userspace |
+| --- | --- |
+| Basic system up (`basic.target`) | 8.9 |
+| NetworkManager started, took 5.8 s | 9.9 to 15.7 |
+| The UI user's session (`user@1000.service`), 1.4 s | 15.9 to 17.3 |
+| ZeroShell started | 17.3 |
+
+ZeroShell needs neither to draw the home screen, so `zeroshell.service` no
+longer orders itself after them. It still asks for the user's session, and
+waits only for `/run/user/1000` (there at 10.1 s on that boot). That should
+put the home screen about 7 s earlier **(measure)**. Until the two are up:
+
+- The status bar asks NetworkManager every 2 s until it answers (for a
+  minute at most), so Wi-Fi shows as off for the first few seconds.
+- PipeWire isn't started and a volume change isn't applied until the user's
+  systemd is there; the change is kept and applied then.
+- Terminal and Dock wait for the session themselves
+  (`zeroos-terminal.service`, `zeroos-dock.service`).
+
+Next on that list, not done: `tailscaled` (3.4 s), `dpkg-db-backup` (1.8 s)
+and Pi-hole's setup (1.8 s) share the CPU with everything else at boot.
 
 One line to time a boot (run it after a restart, before and after an update):
 

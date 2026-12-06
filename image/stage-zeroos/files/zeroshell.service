@@ -1,9 +1,15 @@
 [Unit]
 Description=ZeroShell (Cardputer Zero home screen)
-After=systemd-user-sessions.service NetworkManager.service sound.target
-# The UI user's session runs PipeWire (volume, mute, playback); see the linger file.
+# The home screen comes up as soon as the LCD and the basic system are there.
+# It used to wait for NetworkManager and the UI user's session (PipeWire),
+# which on a Cardputer Zero was 17 s into the boot instead of about 10
+# (docs/PERFORMANCE.md, "Boot"). Both are still started, beside us: the
+# status bar reads the network when NetworkManager answers, and sound waits
+# for the session (linux_hal.cpp, net_thread_main and session_up).
+After=sound.target
 Wants=user@1000.service
-After=user@1000.service
+# /run/user/1000 only: ZeroShell keeps small files there from its first second.
+After=user-runtime-dir@1000.service
 Conflicts=getty@tty1.service
 # First boot: start after cloud-init has applied Raspberry Pi Imager's
 # settings. Its config stage changes the keyboard and console setup, which

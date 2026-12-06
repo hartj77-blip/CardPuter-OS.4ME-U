@@ -4,7 +4,7 @@
 # app, or when a monitor is plugged in) or with `zeroos-dock start`.
 [Unit]
 Description=ZeroOS Dock mode (desktop on the HDMI monitor)
-After=systemd-user-sessions.service zeroshell.service
+After=systemd-user-sessions.service user@1000.service zeroshell.service
 
 [Service]
 User=1000

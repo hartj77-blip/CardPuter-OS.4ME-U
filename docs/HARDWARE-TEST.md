@@ -30,6 +30,16 @@ override afterwards with `sudo systemctl revert zeroshell`.
 - [ ] **First login and SSH**: on a fresh card, `ssh pi@cardputer.local` with `raspberry` is refused (keys only). The Terminal app asks for a new password; after it, `ssh` with the new password works. Ctrl+C at the password prompt on a console ends the login.
 - [ ] **Adding a source**: Apps > Tab > P > Add a GitHub repo asks for your password; a wrong one says "Wrong password" and adds nothing; the right one adds it. Installing and removing apps still needs no password.
 
+## Boot
+
+Not yet checked on a unit ([PERFORMANCE.md](PERFORMANCE.md#boot)): the home screen no longer waits for NetworkManager or the user's session.
+
+- [ ] **Time to the home screen**: restart, then `systemd-analyze critical-chain zeroshell.service`. On 0.9.12 ZeroShell started 17.3 s into userspace, with NetworkManager in the chain; it should now be about 10 s, and neither NetworkManager nor `user@1000.service` should be in it now.
+- [ ] **Wi-Fi icon**: it may show Wi-Fi as off for the first few seconds, then the saved network connects and the icon shows it without a key being pressed.
+- [ ] **Straight after the home screen appears**: Fn+S and Fn+D change the volume and a song in Media plays at that volume; opening Terminal within the first seconds gets a shell (it may take a few seconds); with a monitor plugged in at boot, Dock still starts.
+- [ ] **Bluetooth on at boot**: `pgrep -l 'pipewire|bluetoothd'` shows both within about 20 s of the home screen, and a paired headset connects and plays.
+- [ ] **First boot of a fresh card**: the welcome tour still comes after Imager's settings are applied, with no console text over it.
+
 ## Started when needed
 
 New after 0.9.1 and not yet checked on a unit ([PERFORMANCE.md](PERFORMANCE.md#started-when-needed)). Over SSH, `pgrep -l 'pipewire|wireplumber|bluetoothd'` shows what is running.

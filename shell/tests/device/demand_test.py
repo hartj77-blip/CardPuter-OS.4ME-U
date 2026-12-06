@@ -28,7 +28,7 @@ TOOLS = """sh bash dash cat grep egrep sed awk mawk gawk head tail tr cut ls sle
 echo env wc sort uniq basename dirname readlink realpath mkdir rm cp mv ln find xargs timeout true false
 df du uname touch chmod mktemp tee seq expr ps kill pgrep nproc free""".split()
 # Logged, and failing: none of them may be needed for what is tested here.
-STUBS = "nmcli bluetoothctl rfkill hostname ip busctl sudo pkexec journalctl loginctl".split()
+STUBS = "bluetoothctl rfkill hostname ip busctl sudo pkexec journalctl loginctl".split()
 
 # A process is "running" while its made-up /proc/<pid>/comm holds its name.
 SYSTEMCTL = r'''#!/bin/sh
@@ -50,6 +50,14 @@ case "$1" in
     set-volume) printf '0.%02d\n' "${3%\%}" > "$FAKE/volume" ;;
     set-mute) echo "$3" > "$FAKE/muted" ;;
 esac
+'''
+# NetworkManager isn't up yet (ZeroShell starts before it at boot) until
+# $FAKE/nm-up is there: nmcli fails and prints nothing, as the real one does.
+NMCLI = r'''#!/bin/sh
+echo "nmcli $*" >> "$FAKE/commands.log"
+[ -e "$FAKE/nm-up" ] || exit 8
+[ "$*" = "radio wifi" ] && echo enabled
+exit 0
 '''
 PWCLI = r'''#!/bin/sh
 echo "pw-cli $*" >> "$FAKE/commands.log"
@@ -82,7 +90,7 @@ def main():
     for s in STUBS:
         with open(os.path.join(bindir, s), "w") as f:
             f.write(f'#!/bin/sh\necho "{s} $*" >> "{log}"\nexit 1\n')
-    for name, text in (("systemctl", SYSTEMCTL), ("wpctl", WPCTL), ("pw-cli", PWCLI)):
+    for name, text in (("systemctl", SYSTEMCTL), ("wpctl", WPCTL), ("pw-cli", PWCLI), ("nmcli", NMCLI)):
         with open(os.path.join(bindir, name), "w") as f:
             f.write(text)
     for n in os.listdir(bindir):
@@ -137,6 +145,14 @@ def main():
     settings = os.path.join(d.dir, ".config", "zeroos", "settings.conf")
     stop_audio = "systemctl --user stop pipewire-pulse.service wireplumber.service pipewire.service"
     try:
+        # --- Started before NetworkManager: the status is asked for until it answers.
+        end = time.time() + 8
+        while time.time() < end and len(calls("nmcli radio wifi")) < 2:
+            time.sleep(0.2)
+        check("NetworkManager not up yet: the status is asked for again", len(calls("nmcli radio wifi")) >= 2,
+              "\n".join(calls("nmcli")))
+        put(fake, "/nm-up", "")
+
         # --- Bluetooth is off: bluetoothd goes. PipeWire has a stream: it stays.
         check("bluetoothd is stopped while Bluetooth is off",
               wait_for("systemctl stop bluetooth.service", GRACE + 8), "\n".join(calls()))
