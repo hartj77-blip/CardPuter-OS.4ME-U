@@ -106,6 +106,8 @@ install -D -m 0644 "$F/50-zeroos-default-volume.conf" \
 # WirePlumber doesn't hold the camera (camera apps open it directly).
 install -D -m 0644 "$F/51-zeroos-no-camera.conf" \
                    "$D/etc/wireplumber/wireplumber.conf.d/51-zeroos-no-camera.conf"
+install -D -m 0644 "$F/52-zeroos-no-bluetooth-midi.conf" \
+                   "$D/etc/wireplumber/wireplumber.conf.d/52-zeroos-no-bluetooth-midi.conf"
 # /dev/i2c-* for the Grove port and i2c-tools (M5 loads this in a script we drop).
 echo i2c-dev >                                 "$D/etc/modules-load.d/zeroos.conf"
 # LCD early (docs/PERFORMANCE.md, "Boot"): the home screen can't draw until

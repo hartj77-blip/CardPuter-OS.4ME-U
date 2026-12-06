@@ -136,6 +136,23 @@ ln -s /usr/lib/systemd/user/pipewire.service "$U/default.target.wants/pipewire.s
 ZEROOS_POSTINST_ROOT=$R sh "$T/ctl/postinst" configure 0.9.1 > /dev/null
 [ -L "$U/default.target.wants/pipewire.service" ] &&
     ok "postinst: PipeWire put back on the list by hand stays" || bad "postinst: took PipeWire off the list again"
+# bluetoothd starts when Bluetooth is used, not at boot or over D-Bus
+# (docs/PERFORMANCE.md), once.
+Y=$R/etc/systemd/system
+rm -f "$R/var/lib/zeroos/.bluetooth-on-demand"
+mkdir -p "$Y/bluetooth.target.wants"
+ln -s /usr/lib/systemd/system/bluetooth.service "$Y/bluetooth.target.wants/bluetooth.service"
+ln -s /usr/lib/systemd/system/bluetooth.service "$Y/dbus-org.bluez.service"
+ln -s /usr/lib/systemd/system/other.service "$Y/bluetooth.target.wants/other.service"
+ZEROOS_POSTINST_ROOT=$R sh "$T/ctl/postinst" configure 0.9.13 > /dev/null
+[ ! -L "$Y/bluetooth.target.wants/bluetooth.service" ] && [ ! -L "$Y/dbus-org.bluez.service" ] &&
+    ok "postinst: bluetoothd no longer starts at boot or over D-Bus" || bad "postinst: bluetooth.service still enabled"
+[ -L "$Y/bluetooth.target.wants/other.service" ] &&
+    ok "postinst: other Bluetooth units are left alone" || bad "postinst: removed a unit that isn't bluetoothd"
+ln -s /usr/lib/systemd/system/bluetooth.service "$Y/dbus-org.bluez.service"
+ZEROOS_POSTINST_ROOT=$R sh "$T/ctl/postinst" configure 0.9.14 > /dev/null
+[ -L "$Y/dbus-org.bluez.service" ] &&
+    ok "postinst: bluetoothd enabled again by hand stays" || bad "postinst: disabled bluetoothd again"
 
 # --- the Terminal's console goes on the LCD ---------------------------------
 # Whichever framebuffer the LCD is (fb1 with a monitor at boot), and with or

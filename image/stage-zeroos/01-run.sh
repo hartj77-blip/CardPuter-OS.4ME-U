@@ -139,7 +139,13 @@ rm -f /etc/systemd/system/display-manager.service
 
 # ZeroShell owns tty1's screen; stop keys leaking into a login prompt behind it.
 systemctl mask getty@tty1.service
-systemctl enable zeroshell.service NetworkManager.service bluetooth.service earlyoom.service
+systemctl enable zeroshell.service NetworkManager.service earlyoom.service
+# bluetoothd runs only while Bluetooth is on or ZeroShell asks it something:
+# ZeroShell starts it ("systemctl start"). Enabled, it would start at boot, and
+# its D-Bus name (dbus-org.bluez.service) would let anything that asks BlueZ a
+# question (WirePlumber, each time it is stopped) start it again. bluez's own
+# install enables it, so it is turned off here.
+systemctl disable bluetooth.service
 systemctl enable zeroos-cloud-init-once.service
 systemctl set-default multi-user.target
 
