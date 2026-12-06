@@ -132,8 +132,8 @@ stand.
 | Boots and runs on a real Cardputer Zero | Partly. Owners have run it; most apps have not been checked on the device yet |
 | Watchdog restart and new apps on home after a terminal install | In CI on a PC (`shell/tests/watch_test.py`). Not yet seen on the device |
 | Word suggestions while typing | In CI: unit tests, and a word finished with Tab in Notes on the fake keyboard. Not yet tried on the device's own keyboard |
-| Boot time on the device | Measured once, on 0.9.12: about 22 s from the kernel starting to the home screen ([Performance](docs/PERFORMANCE.md#boot)). The change that should take about 7 s off it has not been timed yet |
-| Battery life, memory use on the device | Not measured yet. Numbers in this README marked "estimate" are estimates |
+| Boot time on the device | Measured on one unit: about 15 s from the kernel starting to the home screen on 0.9.13-rc1, where 0.9.12 took about 22 s ([Performance](docs/PERFORMANCE.md#boot)) |
+| Battery life, memory use on the device | Measured once, on one unit with several apps installed: 1.35 W idle with the screen on (about 4.8 hours), 197 MB of RAM in use ([Performance](docs/PERFORMANCE.md#on-a-unit-measured-and-estimated)). Not yet on a fresh image, with the screen off, or in each power profile. Numbers marked "estimate" are estimates |
 
 In short: the software is checked heavily by machines, but a lot of it has not been touched by a
 person holding the device. If something doesn't work on yours,
@@ -1174,10 +1174,13 @@ The time left shown in the top bar is ZeroOS's own estimate: an average of the g
 times current with a 3-minute time constant, divided into the gauge's remaining charge. The
 gauge's own estimate is used for the first 30 seconds and while charging.
 
-What has been measured, on a PC rather than the device: ZeroShell peaked at 5.2 MB resident
-while opening every app in turn, and the arm64 binary is 1.1 MB. Everything about the real
-device (idle memory, boot time, power draw in each profile) is still an estimate. The estimates,
-how they were worked out and how to measure them are in
+What has been measured on a PC: ZeroShell peaked at 5.2 MB resident while opening every app in
+turn, and the arm64 binary is 1.1 MB. On one Cardputer Zero (0.9.13-rc1, with Tailscale, Mesh,
+Car, Car v2, Pi-hole and Dock installed): ZeroShell took 5.9 MB resident (9.0 MB at its peak), the
+home screen started about 15 s after the kernel, 197 MB of RAM was in use at idle, and the idle
+draw with the screen on was 1.35 W, about 4.8 hours on the battery. A fresh image, the screen-off
+draw and each power profile have not been measured, so those are still estimates. All the
+numbers, how the estimates were worked out and how to measure them are in
 [Battery and performance](docs/PERFORMANCE.md).
 
 ### Versions
