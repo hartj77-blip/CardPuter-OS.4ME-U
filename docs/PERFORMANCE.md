@@ -78,6 +78,14 @@ while PipeWire is stopped.
 minute after ZeroShell last asked it something (the list of paired devices
 with Bluetooth off). Switched off, in Settings or by "Turn off when unused",
 the daemon is stopped a minute later; switched on, it is started first.
+ZeroShell starts it itself (`systemctl start bluetooth.service`):
+`bluetooth.service` isn't enabled, so it doesn't start at boot, and it has no
+D-Bus name to be started by. Up to 0.9.13-rc1 it was enabled, and WirePlumber,
+whenever bluetoothd was stopped, asked BlueZ a question that started it again
+within milliseconds. Updating turns it off once (someone who enables it again
+keeps it). WirePlumber's Bluetooth MIDI server is off too
+(`52-zeroos-no-bluetooth-midi.conf`): this BlueZ refuses it, so it only
+logged errors each time bluetoothd started.
 
 **Sound.** PipeWire (with WirePlumber and pipewire-pulse) no longer starts
 with the UI user's session. Its sockets do, so the first program that plays,
@@ -111,6 +119,9 @@ restart ZeroShell (`sudo systemctl restart zeroshell`):
 audio.on_demand=0
 bluetooth.on_demand=0
 ```
+
+With `bluetooth.on_demand=0` ZeroShell starts bluetoothd when it starts and
+never stops it.
 
 With `audio.on_demand=0` PipeWire is never stopped. To have it start at boot
 again as well: `sudo systemctl --global enable pipewire.service pipewire-pulse.service`.

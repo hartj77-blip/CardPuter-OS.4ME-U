@@ -372,6 +372,9 @@ public:
         bool zeroos = force ? std::atoi(force) != 0 : !os_release_version().empty();
         demand_bt_ = zeroos && prefs::get_int("bluetooth.on_demand", 1) != 0;
         demand_audio_ = zeroos && prefs::get_int("audio.on_demand", 1) != 0;
+        // ZeroOS doesn't start bluetoothd at boot (bluetooth.service isn't
+        // enabled): with it not on demand, it is started once here and stays.
+        if (zeroos && !demand_bt_ && sys_root_.empty()) run("systemctl start --no-block bluetooth.service");
         if (const char* g = std::getenv("ZS_DEMAND_GRACE")) demand_grace_s_ = std::max(1, std::atoi(g));
         bt_keeper_ = demand::Keeper(demand_grace_s_);
         audio_keeper_ = demand::Keeper(demand_grace_s_);

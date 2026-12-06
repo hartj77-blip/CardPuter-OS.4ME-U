@@ -194,6 +194,21 @@ if [ ! -e "$ROOT/var/lib/zeroos/.audio-on-demand" ] && [ -e "$ROOT/usr/lib/syste
     mkdir -p "$ROOT/var/lib/zeroos"
     touch "$ROOT/var/lib/zeroos/.audio-on-demand"
 fi
+# bluetoothd only while needed (docs/PERFORMANCE.md): not started at boot, and
+# not startable over D-Bus (WirePlumber started it again each time ZeroShell
+# stopped it). ZeroShell starts it itself. Once: someone who enables it again
+# keeps it.
+if [ ! -e "$ROOT/var/lib/zeroos/.bluetooth-on-demand" ]; then
+    for l in "$ROOT/etc/systemd/system/bluetooth.target.wants/bluetooth.service" \
+             "$ROOT/etc/systemd/system/dbus-org.bluez.service"; do
+        if [ -L "$l" ] && [ "$(basename "$(readlink "$l")")" = bluetooth.service ]; then
+            rm -f "$l"
+            echo "zeroos: bluetoothd starts when Bluetooth is used, not at boot"
+        fi
+    done
+    mkdir -p "$ROOT/var/lib/zeroos"
+    touch "$ROOT/var/lib/zeroos/.bluetooth-on-demand"
+fi
 if [ -n "$ROOT" ]; then echo "changed:$changed"; exit 0; fi
 if [ -d /run/systemd/system ]; then
     systemctl daemon-reload || true
