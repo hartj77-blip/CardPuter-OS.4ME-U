@@ -148,6 +148,12 @@ if(NOT CMAKE_CROSSCOMPILING AND NOT ZS_BACKEND STREQUAL "web")
   target_include_directories(search_match_test PRIVATE src)
   target_compile_options(search_match_test PRIVATE -Wall -Wextra)
   add_test(NAME search_match_test COMMAND search_match_test)
+  # Apps working in the background: status bar icon, Close App (ui/background.h).
+  add_executable(background_test tests/background_test.cpp src/ui/background.cpp
+                 src/platform/shell_cmd.cpp src/platform/watchdog.cpp)
+  target_include_directories(background_test PRIVATE src)
+  target_compile_options(background_test PRIVATE -Wall -Wextra)
+  add_test(NAME background_test COMMAND background_test)
   # Settings > Running programs: listing and stopping the user's programs.
   add_executable(proc_test tests/proc_test.cpp src/hal/proc_stats.cpp)
   target_include_directories(proc_test PRIVATE src)

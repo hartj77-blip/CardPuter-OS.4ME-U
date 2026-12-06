@@ -11,6 +11,7 @@
 #include "platform/platform.h"
 #include "ui/actions.h"
 #include "ui/app_watch.h"
+#include "ui/background.h"
 #include "ui/crash.h"
 #include "ui/lock_face.h"
 #include "ui/metrics.h"
@@ -364,6 +365,9 @@ void Shell::update_statusbar() {
     if (!n.tether.empty()) icons += ZS_ICON_PHONE "  ";
     if (!n.tailscale_ip.empty()) icons += "TS  ";
     if (sync_running_cached()) icons += LV_SYMBOL_LOOP "  ";
+    // Apps still working in the background (ui/background.h): their icons.
+    for (const std::string& id : background_running())
+        if (const AppInfo* a = app_find(id)) icons += std::string(a->symbol) + "  ";
     if (n.bt_enabled) icons += LV_SYMBOL_BLUETOOTH "  ";
     if (n.wifi_connected) icons += LV_SYMBOL_WIFI "  ";
     if (b.charging) icons += LV_SYMBOL_CHARGE " ";
@@ -430,6 +434,7 @@ void Shell::tick_cb(lv_timer_t* t) {
         else lv_obj_add_flag(s->sb_ctrl_, LV_OBJ_FLAG_HIDDEN);
     }
     remote_tick(lv_tick_get());
+    background_tick(lv_tick_get());
     sync_tick(lv_tick_get());
     player_tick();
     track_tick();

@@ -835,6 +835,12 @@ void home_apps_changed() {
 
 std::vector<std::string> home_recent() { return recent(); }
 
+void home_forget(const std::string& id) {
+    std::vector<std::string> r = split(prefs::get_str("home.recent", ""));
+    r.erase(std::remove(r.begin(), r.end(), id), r.end());
+    prefs::set_str("home.recent", join(r));
+}
+
 // An app was opened: it goes to the front of Recent.
 void home_opened(const std::string& id) {
     if (id == "home" || id.empty()) return;

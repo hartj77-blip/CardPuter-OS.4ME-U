@@ -185,11 +185,9 @@ void KeyTranslator::feed(uint16_t code, int32_t value) {
         out_.push_back({key, true});
         held_code_ = code;
         held_key_ = key;
-        if (key == kKeyAltTab || key == kKeyAltShiftTab) {
-            alt_tabbed_ = true;
-            // Alt was tapped, not held: it is already up.
-            if (alt_tapped) alt_released();
-        }
+        // Alt held: kKeyAltUp when it is let go. Alt tapped: nothing more,
+        // and the switcher stays up until Enter or Esc.
+        if ((key == kKeyAltTab || key == kKeyAltShiftTab) && !alt_tapped) alt_tabbed_ = true;
     } else if (code == held_code_) {
         out_.push_back({held_key_, false});
         held_code_ = 0;

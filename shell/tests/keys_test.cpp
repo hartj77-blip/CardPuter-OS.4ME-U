@@ -142,9 +142,9 @@ int main() {
         check("alt let go before tab", typed(t, {{ALT, 1}, {TAB, 1}, {ALT, 0}, {TAB, 0}}), tab + up);
         check("alt alone", typed(t, {{ALT, 1}, {30, 1}, {30, 0}, {ALT, 0}, {30, 1}, {30, 0}}), "a");
         check("plain tab after", typed(t, taps({TAB})), "<9>");
-        // Tapped Alt, then Tab: the switch happens at once.
+        // Tapped Alt, then Tab: the switcher opens and stays (no Alt let go).
         check("alt tapped then tab", typed(t, {{ALT, 1}, {ALT, 0}, {TAB, 1}, {TAB, 0}, {TAB, 1}, {TAB, 0}}),
-              tab + up + "<9>");
+              tab + "<9>");
         t.feed(ALT, 1);
         t.feed(ALT, 0);
         check("alt pending after a tap", std::to_string(t.alt_pending()), "1");

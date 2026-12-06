@@ -149,6 +149,8 @@ std::unique_ptr<App> make_launcher();
 void home_opened(const std::string& id);
 // Home's Recent, newest first: apps still on this device (Alt + Tab lists them).
 std::vector<std::string> home_recent();
+// Close App in the Alt + Tab strip: off Home's Recent.
+void home_forget(const std::string& id);
 // The app list was read again while home is open: redraw it (ui/app_watch.cpp).
 void home_apps_changed();
 
