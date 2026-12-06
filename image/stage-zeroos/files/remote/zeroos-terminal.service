@@ -7,6 +7,10 @@
 # mixed: SIGTERM to tmux attach, SIGKILL to anything left in the service.
 [Unit]
 Description=ZeroOS terminal on the built-in screen
+# A login (PAMName) is refused until systemd-user-sessions has run, and tmux
+# lives in the user's manager. ZeroShell no longer waits for either at boot,
+# so a Terminal opened in the first seconds waits here instead.
+After=systemd-user-sessions.service user@1000.service
 
 [Service]
 # uid 1000: pi, or the name set in Raspberry Pi Imager.

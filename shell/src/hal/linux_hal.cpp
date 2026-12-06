@@ -315,6 +315,7 @@ std::string find_power_supply() {
 // NetStatus plus what apps don't get in it (it can't grow: app ABI).
 struct NetSnap : NetStatus {
     std::string wifi_iface;
+    bool nm_answered = false;   // nmcli reached NetworkManager
 };
 
 class LinuxHal : public Hal {
@@ -466,6 +467,12 @@ public:
         clock::time_point last_read{};
         int settle = 0;
         bool asked = true;   // the first pass reads
+        // At boot ZeroShell is up some seconds before NetworkManager
+        // (zeroshell.service doesn't wait for it), and nothing in /sys need
+        // change when it arrives. Until it has answered once, keep asking;
+        // not for ever, for a system that has none.
+        bool nm_answered = false;
+        const clock::time_point born = clock::now();
         for (;;) {
             // Services first: Bluetooth just switched on starts bluetoothd
             // here, and the status read below already finds it.
@@ -473,6 +480,7 @@ public:
             std::vector<demand::Addr> addrs = demand::addresses();
             std::string fp = demand::net_fingerprint(sys_root_, addrs);
             bool changed = asked || acted || fp != last_fp;
+            if (!nm_answered && clock::now() - born < std::chrono::seconds(60)) changed = true;
             if (changed) settle = 2;
             bool refresh = screen_on_ && clock::now() - last_read >= std::chrono::seconds(30);
             if (changed || settle > 0 || refresh) {
@@ -480,6 +488,7 @@ public:
                 last_fp = fp;
                 NetSnap n = read_net(sys_root_, addrs);
                 last_read = clock::now();
+                nm_answered = nm_answered || n.nm_answered;
                 std::lock_guard<std::mutex> lock(net_mu_);
                 net_shared_ = n;
                 net_new_ = true;
@@ -523,7 +532,7 @@ public:
             }
             acted = a != Act::None;
         }
-        if (demand_audio_) {
+        if (demand_audio_ && session_up()) {
             // PipeWire: while a sound device is open, while ZeroShell plays or
             // records, for a while after the volume was set, and while
             // Bluetooth is on (a headset or a phone finds no audio on this
@@ -550,6 +559,18 @@ public:
             audio_up_ = running;
         }
         return acted;
+    }
+    // PipeWire belongs to the UI user's systemd, which at boot is ready some
+    // seconds after ZeroShell (zeroshell.service doesn't wait for it). A
+    // start asked before then would fail and not be tried again for
+    // Keeper::kStartEvery; a volume set before then is applied once it is up.
+    // Status thread only.
+    bool session_up() {
+        if (session_up_) return true;
+        const char* r = std::getenv("XDG_RUNTIME_DIR");
+        session_up_ = !sys_root_.empty() || !r || !*r || steady_s() - session_wait_from_ > 60 ||
+                      access((std::string(r) + "/systemd/private").c_str(), F_OK) == 0;
+        return session_up_;
     }
     // The volume as PipeWire has it, into the cache, unless it was set here
     // since `seq` (that one is newer). False if it was.
@@ -2587,7 +2608,9 @@ private:
     // at most (it was seven): addresses and radio switches are read directly.
     static NetSnap read_net(const std::string& root, const std::vector<demand::Addr>& addrs) {
         NetSnap n;
-        n.wifi_enabled = run("nmcli radio wifi").find("enabled") != std::string::npos;
+        std::string radio = run("nmcli radio wifi 2>/dev/null");
+        n.nm_answered = radio.find("abled") != std::string::npos;   // enabled or disabled
+        n.wifi_enabled = radio.find("enabled") != std::string::npos;
         // --rescan no: the list as NetworkManager has it. Without it every
         // look older than 30 s started a scan, which costs power and briefly
         // stalls the connection; the Wi-Fi page scans when it is opened.
@@ -2700,6 +2723,8 @@ private:
     // The status thread's own:
     demand::Keeper bt_keeper_{60}, audio_keeper_{60};
     bool audio_learned_ = false, audio_no_socket_ = false;
+    bool session_up_ = false;                        // see session_up()
+    long session_wait_from_ = steady_s();
     // Shared between the UI and the status thread:
     std::atomic<long> bt_used_{0}, audio_used_{0};   // steady_s() of the last use
     std::atomic<bool> audio_hold_{false};            // ZeroShell is playing or recording
