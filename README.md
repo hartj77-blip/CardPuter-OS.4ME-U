@@ -381,7 +381,10 @@ Open **Update** (type `update` on the home screen). It asks the update server fo
 version, and Enter installs it. No re-flashing, and your files and settings stay. In the clip the
 simulator offers a made-up version number. To try new versions before everyone else, switch
 the device to the beta channel: `sudo zeroos-update channel beta` (and `channel stable` to go
-back; [Beta channel](docs/UPDATE.md#beta-channel)). See [Updates](docs/UPDATE.md) and
+back; [Beta channel](docs/UPDATE.md#beta-channel)). On beta, CPU, memory and frames per second
+show in the bottom-right corner, and **System > Report** (or `zeroos-report` over SSH) gathers
+the numbers for a report ([Reporting from a beta](docs/UPDATE.md#reporting-from-a-beta)). See
+[Updates](docs/UPDATE.md) and
 [How ZeroOS updates itself](#how-zeroos-updates-itself).
 
 ![Update: looking for the newest version, Enter installs it, then it downloads and installs](docs/gifs/update-zeroos.gif)
@@ -475,7 +478,7 @@ separate package with its own version, so updating one app never touches another
 | Notes | Quick text notes |
 | Clock | A watch dial with the date, a stopwatch with laps, and a timer that rings |
 | Compass | Compass and spirit level |
-| System | CPU, memory, storage and temperature |
+| System | CPU, memory, storage and temperature. Report: the main numbers to photograph, or a QR code that opens a GitHub issue with them |
 | Media | Music from the SD card, USB drives and server shares, in a classic MP3-player look, with other looks to switch to (T) |
 | Jellyfin | A Jellyfin client: music, movies and shows from your Jellyfin server, on the Cardputer or a TV ([guide](docs/JELLYFIN.md)) |
 | Recorder | Voice notes: record, play back, rename, delete |

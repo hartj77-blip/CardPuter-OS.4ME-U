@@ -12,6 +12,7 @@
 #include "ui/app_watch.h"
 #include "ui/crash.h"
 #include "ui/lock_face.h"
+#include "ui/metrics.h"
 #include "ui/numkeys.h"
 #include "ui/player.h"
 #include "ui/power.h"
@@ -257,6 +258,7 @@ void Shell::start(lv_indev_t* keypad, bool tour) {
     suggest_build(screen_);
 
     lock_face_build();   // under the backlight stand-in
+    metrics_build(disp);   // beta readout (ui/metrics.h), under it too
 
     // Simulator stand-in for the backlight: a black layer over everything.
     blank_ = lv_obj_create(lv_layer_top());
@@ -509,6 +511,7 @@ void Shell::tick_cb(lv_timer_t* t) {
         lock_face_tick();
     }
     if (s->app_) s->app_->tick();
+    metrics_tick();
     number_hints_tick();
     suggest_tick();
     if (n % 10 == 0) quick_panel_refresh();

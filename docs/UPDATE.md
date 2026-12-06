@@ -53,6 +53,31 @@ release tagged `beta` instead of the newest release: on this repository for Zero
 each GitHub source in `/etc/zeroos/apps.sources` for apps (a source with no `beta` release is
 read as before). An `UPDATE_URL` of your own is used as it is on either channel.
 
+## Reporting from a beta
+
+A beta device shows how it's doing and makes it easy to say so:
+
+- **In the corner.** CPU use, memory used and frames drawn per second, small in the
+  bottom-right corner of every screen, updated each second: `CPU 12% RAM 214M 30fps`. A still
+  screen draws nothing, so it reads about 1 fps; scrolling or an animation shows the real rate.
+  It is on while the device is on the beta channel (and costs a little battery: the screen is
+  redrawn once a second). `ZS_METRICS=1` or `0` in ZeroShell's environment turns it on or off
+  on any channel.
+- **System > Report** (Left or Right to the third page). The main numbers in one block, to
+  photograph, and a QR code: scan it with a phone and GitHub opens a new issue with them as its
+  title. Add what happened and submit.
+- **`zeroos-report`** over SSH prints the full report: version, channel, how long after the
+  kernel ZeroShell started, CPU load, temperature and power warnings (`throttled`), memory, swap,
+  storage, the biggest processes, failed services, the last crashes and, with `sudo`, the errors
+  logged since boot. `zeroos-report --short` prints the one-line version and the issue link.
+
+```sh
+ssh -t pi@cardputer.local 'sudo zeroos-report'
+```
+
+Nothing is sent anywhere by itself: the report is only printed or shown. It leaves out Wi-Fi
+names, addresses and file names.
+
 ## It says "Up to date" but a newer release exists
 
 This happens on a Cardputer set up from the project's old home

@@ -27,7 +27,7 @@ dpkg-deb -x "$DEB" "$T/x"
 for f in usr/bin/zeroshell usr/bin/zeroos-update etc/systemd/system/zeroshell.service \
          etc/systemd/system/zeroos-update.service etc/zeroos/update.conf etc/zeroos-release \
          usr/share/zeroos/overrides/etc/default/earlyoom usr/bin/zeroos-apps \
-         etc/systemd/system/zeroos-apps@.service etc/zeroos/apps.sources; do
+         etc/systemd/system/zeroos-apps@.service etc/zeroos/apps.sources usr/bin/zeroos-report; do
     [ -e "$T/x/$f" ] && ok "package has /$f" || bad "package is missing /$f"
 done
 # Files other Debian packages own must not be in ours (dpkg would refuse).
@@ -198,6 +198,21 @@ grep -qx 'gpu_mem=32' "$GC" && ok "gpu-mem: back to 32 without Dock" || bad "gpu
 printf 'gpu_mem=128\n' > "$GC"
 ZEROOS_CONFIG_TXT=$GC ZEROOS_DOCK_INSTALLED=0 sh "$G" sync >/dev/null
 grep -qx 'gpu_mem=128' "$GC" && ok "gpu-mem: a value set by hand is kept" || bad "gpu-mem: changed a value set by hand"
+
+# zeroos-report: the full report prints; --short is one line and an issue
+# link short enough for System > Report's QR code (version 9: 180 bytes).
+R=$T/x/usr/bin/zeroos-report
+echo "ZeroOS 0.9.13-rc2 (test)" > "$T/report-release"
+printf 'CHANNEL=beta\n' > "$T/report.conf"
+out=$(ZEROOS_RELEASE=$T/report-release ZEROOS_UPDATE_CONF=$T/report.conf "$R" 2>/dev/null)
+grep -q '^Version        0.9.13-rc2 (beta channel)$' <<< "$out" && grep -q '^Memory ' <<< "$out" &&
+    ok "zeroos-report: full report" || bad "zeroos-report: $out"
+short=$(ZEROOS_RELEASE=$T/report-release ZEROOS_UPDATE_CONF=$T/report.conf "$R" --short 2>/dev/null)
+line=$(sed -n 1p <<< "$short"); url=$(sed -n 2p <<< "$short")
+[[ $line == "ZeroOS 0.9.13-rc2 (beta), up "* ]] && [[ $url == https://github.com/*/issues/new\?title=Beta+0.9.13-rc2+* ]] &&
+    ok "zeroos-report --short: line and link" || bad "zeroos-report --short: $short"
+[ "${#url}" -le 180 ] && ok "zeroos-report --short: link fits the QR code (${#url} bytes)" || bad "link is ${#url} bytes"
+[[ $url =~ ^[A-Za-z0-9:/?=._~%+-]+$ ]] && ok "zeroos-report --short: link is URL-safe" || bad "link: $url"
 
 # --- the updater ---------------------------------------------------------
 mkdir -p "$T/bin" "$T/run" "$T/state"

@@ -1,0 +1,132 @@
+#!/bin/bash
+# zeroos-report: how this Cardputer is doing, to send with a beta report
+# (docs/UPDATE.md, "Reporting from a beta").
+#
+#   zeroos-report           the full report: version, boot time, CPU, memory,
+#                           temperature, power, crashes and errors from this boot
+#   zeroos-report --short   one line of the main numbers, then a link that opens
+#                           a new GitHub issue with them as its title (System
+#                           Monitor's Report page shows both, the link as a QR code)
+#
+# Nothing is sent anywhere: it only prints. Run it with sudo to include the
+# errors in the system log. Names of Wi-Fi networks, addresses and files are
+# left out on purpose.
+set -u
+export LC_ALL=C   # urlencode works on bytes
+
+RELEASE=${ZEROOS_RELEASE:-/etc/zeroos-release}
+CONF=${ZEROOS_UPDATE_CONF:-/etc/zeroos/update.conf}
+ISSUES=https://github.com/hartj77-blip/CardPuter-OS.4ME-U/issues/new
+
+version() { [ -r "$RELEASE" ] && awk 'NR==1 {print $2}' "$RELEASE"; }
+channel() {
+    local c
+    c=$(sed -n 's/^CHANNEL=["'\'']\{0,1\}\([a-z]*\).*/\1/p' "$CONF" 2>/dev/null | tail -1)
+    [ "$c" = beta ] && echo beta || echo stable
+}
+model() { { tr -d '\0' < /proc/device-tree/model; } 2>/dev/null || uname -m; }
+kb() { awk -v k="$1:" '$1 == k {print int($2 / 1024)}' /proc/meminfo; }
+temp_c() {
+    local t
+    t=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null) && echo $((t / 1000))
+}
+uptime_h() { awk '{printf "%dh%02dm", $1 / 3600, ($1 % 3600) / 60}' /proc/uptime; }
+# Seconds from the kernel starting to ZeroShell running ("" if unknown).
+boot_s() {
+    local line
+    line=$(systemd-analyze 2>/dev/null | head -1)
+    sed -n 's/.*= \([0-9.]*\)s$/\1/p' <<< "$line" | head -1
+}
+# Seconds from the kernel starting to ZeroShell starting.
+home_s() {
+    local us
+    us=$(systemctl show -p ExecMainStartTimestampMonotonic --value zeroshell.service 2>/dev/null)
+    [[ $us =~ ^[0-9]+$ ]] && [ "$us" -gt 0 ] && awk -v u="$us" 'BEGIN {printf "%.1f", u / 1000000}'
+}
+restarts() { systemctl show -p NRestarts --value zeroshell.service 2>/dev/null; }
+throttled() { vcgencmd get_throttled 2>/dev/null | cut -d= -f2; }
+load() { cut -d' ' -f1-3 /proc/loadavg; }
+crashes() {
+    local f=${HOME:-/home/pi}/.local/state/zeroos/crashes.log n=0
+    [ -r "$f" ] && n=$(wc -l < "$f")
+    echo "$n"
+}
+errors() { journalctl -b -p err --no-pager -q 2>/dev/null | wc -l; }
+
+short() {
+    local v t used total
+    v=$(version)
+    total=$(kb MemTotal)
+    used=$(( total - $(kb MemAvailable) ))
+    t=$(temp_c)
+    echo "ZeroOS ${v:-?} ($(channel)), up $(uptime_h), shell up at ${home_s_:-?}s, RAM ${used}/${total} MB, ${t:-?} C, load $(load | cut -d' ' -f1), throttled ${thr_:-?}, crashes $(crashes), errors ${err_:-?}"
+    # The same, short enough for a QR code a phone can read off the small
+    # screen: it becomes the new issue's title; the details go in its text.
+    printf '%s?title=%s\n' "$ISSUES" \
+        "$(urlencode "Beta ${v:-?} up$(uptime_h) sh${home_s_:-?}s ram${used}/${total} ${t:-?}C ld$(load | cut -d' ' -f1) thr${thr_:-?} cr$(crashes) err${err_:-?}")"
+}
+
+urlencode() {
+    local s=$1 i c out=""
+    for ((i = 0; i < ${#s}; i++)); do
+        c=${s:i:1}
+        case $c in
+            [A-Za-z0-9._~-]) out+=$c ;;
+            ' ') out+=+ ;;
+            *) out+=$(printf '%%%02X' "'$c") ;;
+        esac
+    done
+    echo "$out"
+}
+
+full() {
+    local total avail
+    total=$(kb MemTotal); avail=$(kb MemAvailable)
+    echo "ZeroOS report, $(date -u '+%Y-%m-%d %H:%M UTC')"
+    echo
+    echo "Version        ${ver_:-?} ($(channel) channel)"
+    echo "Model          $(model)"
+    echo "Kernel         $(uname -r)"
+    echo "Up             $(uptime_h)"
+    echo "Boot           ZeroShell started ${home_s_:-?} s after the kernel; systemd-analyze ${boot_:-?} s"
+    echo "ZeroShell      restarted ${rst_:-0} times this boot; $(crashes) crashes logged"
+    echo "CPU            load $(load); $(temp_c || echo ?) C; governor $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo ?), $(( $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null || echo 0) / 1000 )) MHz"
+    echo "Power          throttled ${thr_:-?} (0x0 = never short of power or too hot)"
+    echo "Memory         $((total - avail)) of $total MB used, $avail MB available, $(kb Cached) MB cache"
+    echo "Swap           $(( $(kb SwapTotal) - $(kb SwapFree) )) of $(kb SwapTotal) MB used"
+    echo "Storage        $(df -h / 2>/dev/null | awk 'NR==2 {print $3 " of " $2 " used"}')"
+    echo
+    echo "Biggest processes (MB):"
+    ps -eo rss=,comm= --sort=-rss 2>/dev/null | head -5 | awk '{printf "  %6.1f  %s\n", $1 / 1024, $2}'
+    local failed
+    failed=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}')
+    echo
+    echo "Failed services: ${failed:-none}" | tr '\n' ' '
+    echo
+    if [ -r "${HOME:-/home/pi}/.local/state/zeroos/crashes.log" ]; then
+        echo
+        echo "Last crashes:"
+        tail -5 "${HOME:-/home/pi}/.local/state/zeroos/crashes.log" | sed 's/^/  /'
+    fi
+    echo
+    if [ "$(id -u)" = 0 ]; then
+        echo "Errors this boot: ${err_:-0} (the last 15):"
+        journalctl -b -p err --no-pager -q -o short-monotonic 2>/dev/null | tail -15 | cut -c1-160 | sed 's/^/  /'
+    else
+        echo "Errors this boot: run with sudo to include them."
+    fi
+}
+
+ver_=$(version)
+boot_=$(boot_s)
+home_s_=$(home_s)
+rst_=$(restarts)
+thr_=$(throttled)
+err_=""
+[ "$(id -u)" = 0 ] && err_=$(errors)
+
+case "${1:-}" in
+    --short) short ;;
+    "") full ;;
+    *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac
