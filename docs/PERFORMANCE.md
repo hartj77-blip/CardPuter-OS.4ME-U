@@ -147,6 +147,7 @@ by doing less while awake and almost nothing while the screen is off.
 | Bluetooth off when nothing is connected | after 10 min | Settings → Bluetooth → Turn off when unused |
 | Wi-Fi off while the screen is off | off by default (after 10 min when on) | Settings → Wi-Fi off with screen |
 | Wi-Fi chip power save between beacons | on | `files/nm-wifi-powersave.conf` |
+| The built-in Ethernet chip sleeps while no cable is linked | always | `files/90-zeroos.udev` (see "The Ethernet chip and the USB controller") |
 | Main loop sleeps until the next timer or key, instead of waking every 5 ms | always | `platform.cpp` |
 | Screen off: keyboard and redraw timers stop; the loop wakes every 0.5 s (to read the motion sensor) or on a key | always | `platform.cpp` |
 | Screen off as soon as it's placed face down (1.5 s) | on | Settings → Screen off face down |
@@ -165,7 +166,34 @@ speed and blank the panel.
 Measured so far: 1.35 to 1.41 W idle with the screen off and several apps
 installed, in the table under "On a unit". Still to measure on the unit: the
 draw in each profile with the screen on and dimmed, and on a fresh image; whether the speaker amplifier draws power while silent; how
-much Wi-Fi power save and Bluetooth off actually save.
+much Wi-Fi power save and Bluetooth off actually save, and how much the Ethernet chip sleeping saves.
+
+### The Ethernet chip and the USB controller
+
+The built-in Ethernet port is a USB chip (SR9900A, USB id `0fe6:9900`) on the built-in hub. Left
+alone it never sleeps, and while anything on the hub is awake the USB controller raises about
+8,000 interrupts a second, cable or no cable. Four other systems for this device found the same
+thing and measured it on their own units:
+
+| Who | Measured |
+| --- | --- |
+| [Gh0st OS](https://github.com/therezor/CardPuterZeroOS) (`docs/hardware-facts.md`) | 305 mA down to 212 mA with the screen dark, and 0 interrupts a second |
+| [pupinOS](https://github.com/drobilica/pupinOS) | 1.15 W down to 0.86 W at idle |
+| [cardputerzero-batt-opt](https://github.com/vasilpetrov/cardputerzero-batt-opt) | about 423 mA down to about 275 mA with the hub switched off by hand |
+
+[zerodeck](https://github.com/vpsman/zerodeck) and
+[Kali on CardputerZero](https://github.com/on-my-machine-works/kali-on-cardputerzero) ship the
+same setting. ZeroOS's own 1.35 to 1.41 W with the screen off was measured without it.
+
+Since ZeroOS 0.9.14 a udev rule sets the chip's `power/control` to `auto`: it sleeps while no
+cable is linked and wakes when one is plugged in. Once everything on the hub sleeps, the hub and
+the controller stop too. What still keeps them awake: a cable that is linked, and any USB device
+plugged in that can't sleep (Gh0st OS names a TP-Link Wi-Fi dongle).
+
+`zeroos-measure` shows whether it worked: "USB controller interrupts" should be near 0 a second
+with nothing plugged in, and "Built-in Ethernet chip" should read `suspended`. **Not yet measured
+on a ZeroOS unit**: the saving above is other people's, on their systems. Still to check here:
+the draw before and after, and that a cable plugged in after the chip went to sleep comes up.
 
 ## Measured so far
 
