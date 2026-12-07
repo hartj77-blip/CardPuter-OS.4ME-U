@@ -1758,14 +1758,6 @@ with your own account or key.
 - [M5Stack's launcher](https://github.com/CardputerZero/launcher) (MIT), read to find what an app made
   for it is started with: the environment variables, the folder and how Esc stops it
   ([Apps](docs/APPS.md#what-an-app-is-started-with)). No code is taken from it.
-- Other systems for the Cardputer Zero, whose findings about the built-in Ethernet chip keeping the
-  USB controller awake are behind ZeroOS's rule for it
-  ([Battery and performance](docs/PERFORMANCE.md#the-ethernet-chip-and-the-usb-controller)):
-  [Gh0st OS](https://github.com/therezor/CardPuterZeroOS),
-  [pupinOS](https://github.com/drobilica/pupinOS),
-  [zerodeck](https://github.com/vpsman/zerodeck),
-  [Kali on CardputerZero](https://github.com/on-my-machine-works/kali-on-cardputerzero) and
-  [cardputerzero-batt-opt](https://github.com/vasilpetrov/cardputerzero-batt-opt).
 - The [GPX 1.1](https://www.topografix.com/GPX/1/1/) format, for GPS tracks.
 
 Cardputer and M5Stack are trademarks of M5Stack and are only used here to name the hardware.
