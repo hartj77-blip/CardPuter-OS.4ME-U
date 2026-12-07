@@ -27,7 +27,7 @@ after updating.
 
 | Key | What it does |
 | --- | --- |
-| Esc | Back. Hold it for a moment to go to the home screen from anywhere, even from a text box (HOME on the key). Not in the Terminal, which has the keys to itself: Ctrl+Q or `exit` leaves it. In an M5Stack app, hold Esc for 3 seconds |
+| Esc | Back. Hold it for a moment to go to the home screen from anywhere, even from a text box (HOME on the key). Not in the Terminal, which has the keys to itself: Ctrl+Q or `exit` leaves it, and Fn + L (Page up) scrolls back through what went off the top. In an M5Stack app, hold Esc for 3 seconds |
 | Tab, held | Lock: the screen goes off at once (LOCK on the key). The next key wakes it to the lock screen (the time, the date and what is playing, over a photograph), and Tab unlocks. Other keys on the lock screen do nothing, and neither the waking key nor Tab does anything else |
 | Fn + J (PRSC) | Screenshot: saved as a PNG in ~/Pictures/Screenshots |
 | Fn + H (HELP) | Show every key for this screen, the same as 0 |
@@ -130,7 +130,7 @@ layer for the Cardputer Zero.
 | Q | Play or pause music |
 | W / E | Previous / next track |
 | K / N | Home / End: the first or last row of a list |
-| L / M | Page up / Page down: five items at a time in a list |
+| L / M | Page up / Page down: five items at a time in a list. In the Terminal, Page up scrolls back through what went off the top (Page down comes back; Esc or Q returns to the prompt) |
 | J | PRSC: screenshot, saved as a PNG in ~/Pictures/Screenshots. Works in the Terminal and M5Stack apps too (a beep says it's saved) |
 | H | HELP: every key for this screen, the same as 0 |
 | B | INS: Insert, for the Terminal and apps that use it |

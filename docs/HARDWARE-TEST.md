@@ -24,6 +24,7 @@ override afterwards with `sudo systemctl revert zeroshell`.
 - [ ] **Settings**: brightness and volume change. In Bluetooth, Left/Right on the first row turns it off and on; the paired devices and Scan for devices are in the same list.
 - [ ] **Files**: browse ~, open a .txt (opens in Notes once Notes is installed), Esc goes up a folder.
 - [ ] **Terminal**: Enter opens a console; type `ls`; Ctrl+Q or `exit` comes back to the home screen.
+- [ ] **Terminal, scrolling back**: `seq 1 100`, then Fn + L goes up a page (a position shows top right), Fn + M comes back down, Esc returns to the prompt.
 - [ ] **Update**: says you're on the newest version.
 - [ ] **Dock**: with an HDMI monitor plugged in, Start Dock mode shows the desktop; without one it says No monitor.
 - [ ] **Apps**: Tab > R refreshes the list; you see the installable apps listed.

@@ -302,7 +302,8 @@ shows the screen's menu.
 
 ### Go home, lock the screen
 
-**Hold Esc** for just over half a second to go home from anywhere (in the Terminal, Ctrl + Q). **Hold Tab** to
+**Hold Esc** for just over half a second to go home from anywhere (in the Terminal, Ctrl + Q; there, Fn + L
+scrolls back through what went off the top of the screen, and Esc returns to the prompt). **Hold Tab** to
 lock: the screen goes off. The next key shows the lock screen with the time and what's playing,
 and Tab unlocks.
 
