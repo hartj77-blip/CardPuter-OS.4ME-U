@@ -58,6 +58,7 @@
 #include "hal/hal.h"
 #include "hal/lcd_drm.h"
 #include "hal/lcd_fb.h"
+#include "hal/m5_env.h"
 #include "hal/meshtastic.h"
 #include "hal/play_clock.h"
 #include "hal/proc_stats.h"
@@ -2399,7 +2400,8 @@ private:
     // --- Apps made for M5Stack's launcher (APPLaunch). Started the way it
     // starts them: sh -c <Exec> in /usr/share/APPLaunch, as our user, in a
     // process group of its own, the keyboard shared (not grabbed), drawing
-    // on the LCD's framebuffer, which M5's LVGL apps find in these variables.
+    // on the LCD's framebuffer, with the variables M5's launcher sets for
+    // the screen, the keyboard and sound (hal/m5_env.h).
     // One that opens the LCD's DRM card by name instead finds it at
     // /dev/dri/card1, its number on M5's system, whatever number it has here
     // (hal/lcd_drm.h).
@@ -2416,22 +2418,25 @@ private:
         if (m5_opens_card1(command, kM5AppRoot)) swap = m5_drm_swap(lcd_drm_card(sys_root_ + "/sys", lcd_fb_sysfs_name()));
         std::string shim = swap.empty() ? "" : m5_drm_shim_file();
         // Everything is built before fork (see spawn()).
-        std::vector<std::string> env_s;
+        // What M5's launcher sets for its apps (hal/m5_env.h), then the swap.
+        M5Env m5;
+        m5.fb = fb;
+        m5.keyboard = m5_keyboard_device(sys_root_);
+        m5.keymap = m5_keyboard_map(sys_root_);
+        const char* rt = std::getenv("XDG_RUNTIME_DIR");
+        m5.runtime = rt && *rt ? rt : "/run/user/" + std::to_string(getuid());
+        std::vector<std::string> inherited;
         std::string preload;   // what is preloaded already (the tests' fake devices)
         for (char** e = environ; e && *e; ++e) {
             std::string v = *e;
-            if (v.rfind("LV_LINUX_FBDEV_DEVICE=", 0) == 0 || v.rfind("APPLAUNCH_LINUX_FBDEV_DEVICE=", 0) == 0 ||
-                v.rfind("SDL_FBDEV=", 0) == 0 || v.rfind("ZEROOS_DRM_SWAP=", 0) == 0)
-                continue;
+            if (v.rfind("ZEROOS_DRM_SWAP=", 0) == 0) continue;
             if (!shim.empty() && v.rfind("LD_PRELOAD=", 0) == 0) {
                 preload = v.substr(11);
                 continue;
             }
-            env_s.push_back(v);
+            inherited.push_back(v);
         }
-        env_s.push_back("LV_LINUX_FBDEV_DEVICE=" + fb);
-        env_s.push_back("APPLAUNCH_LINUX_FBDEV_DEVICE=" + fb);
-        env_s.push_back("SDL_FBDEV=" + fb);
+        std::vector<std::string> env_s = m5_app_env(inherited, m5);
         if (!shim.empty()) {
             env_s.push_back("ZEROOS_DRM_SWAP=" + swap);
             env_s.push_back("LD_PRELOAD=" + (preload.empty() ? shim : shim + ":" + preload));

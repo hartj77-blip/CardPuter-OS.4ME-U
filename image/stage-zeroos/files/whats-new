@@ -8,6 +8,10 @@
 # (what they will notice, not how it was done). Two to five lines; leave out
 # docs and anything nobody sees. shell/tests/whats_new_test.cpp checks it.
 
+0.9.14
+- The Ethernet port sleeps while no cable is plugged in, to save battery.
+- M5Stack store apps are told where the keyboard and sound are, as on M5's system.
+
 0.9.13
 - The home screen appears about 7 seconds sooner after you switch on.
 - Wi-Fi can show as off for the first few seconds after starting up, then catches up.

@@ -1205,6 +1205,7 @@ with each setting's file:
 | Watchdog ping at most every 2.5 s (`shell/src/platform/watchdog.cpp`) | One small `sendto()`, from the loop that runs anyway |
 | CPU profiles Saver, Balanced, Performance (`shell/src/ui/power.cpp`) | Saver is on-demand capped near 70% speed; the screen-off state drops to the lowest speed |
 | Wi-Fi power save (`files/nm-wifi-powersave.conf`), Bluetooth off after 10 minutes with nothing connected | Radios cost a lot on a small battery |
+| The built-in Ethernet chip sleeps while no cable is linked (`files/90-zeroos.udev`) | Awake, it keeps the USB controller raising about 8,000 interrupts a second. Expected to save about 100 mA; not yet measured on a unit |
 
 The time left shown in the top bar is ZeroOS's own estimate: an average of the gauge's voltage
 times current with a 3-minute time constant, divided into the gauge's remaining charge. The
@@ -1754,6 +1755,9 @@ with your own account or key.
   and the LoRa radio's antenna switch ([expansion guide](docs/EXPANSION.md)).
 - [M5Stack's documentation](https://docs.m5stack.com/en/CardputerZero) for the device, its pin map and
   the drawing the browser emulator's device is based on.
+- [M5Stack's launcher](https://github.com/CardputerZero/launcher) (MIT), read to find what an app made
+  for it is started with: the environment variables, the folder and how Esc stops it
+  ([Apps](docs/APPS.md#what-an-app-is-started-with)). No code is taken from it.
 - The [GPX 1.1](https://www.topografix.com/GPX/1/1/) format, for GPS tracks.
 
 Cardputer and M5Stack are trademarks of M5Stack and are only used here to name the hardware.

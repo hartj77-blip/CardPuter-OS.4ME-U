@@ -20,3 +20,10 @@ KERNEL=="rfkill", SUBSYSTEM=="misc", GROUP="netdev", MODE="0664"
 # the firmware's media services and the camera with them, until a reboot.
 # Then hide the decoder from apps (they decode on the CPU instead).
 SUBSYSTEM=="video4linux", ATTR{name}=="bcm2835-codec-decode", PROGRAM="/usr/lib/zeroos/gpu-mem check", RESULT=="low", GROUP="root", MODE="0600"
+# The built-in USB Ethernet chip (SR9900A, 0fe6:9900) never sleeps by itself.
+# Awake, it keeps the hub and the USB controller awake too, which then raises
+# about 8000 interrupts a second: about 100 mA, cable or no cable. With
+# "auto" it sleeps while no cable is linked and wakes when one is plugged in;
+# once everything on the hub sleeps, the controller stops. A USB device that
+# can't sleep (some Wi-Fi dongles) still keeps the hub awake while plugged in.
+ACTION=="add|bind", SUBSYSTEM=="usb", ATTR{idVendor}=="0fe6", ATTR{idProduct}=="9900", TEST=="power/control", ATTR{power/control}="auto"

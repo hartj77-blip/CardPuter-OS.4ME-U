@@ -143,6 +143,11 @@ if(NOT CMAKE_CROSSCOMPILING AND NOT ZS_BACKEND STREQUAL "web")
   else()
     add_test(NAME lcd_drm_test COMMAND lcd_drm_test)
   endif()
+  # The environment an M5Stack app starts with: what M5's launcher sets.
+  add_executable(m5_env_test tests/m5_env_test.cpp)
+  target_include_directories(m5_env_test PRIVATE src)
+  target_compile_options(m5_env_test PRIVATE -Wall -Wextra)
+  add_test(NAME m5_env_test COMMAND m5_env_test)
   # What typed text finds: Home search and list filters.
   add_executable(search_match_test tests/search_match_test.cpp src/ui/search_match.cpp)
   target_include_directories(search_match_test PRIVATE src)

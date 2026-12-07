@@ -210,8 +210,8 @@ zeroos-apps install      download url, check SHA-256, apt-get install, note the 
                          launcher entries in /var/lib/zeroos/apps/m5/m5-<pkg>
 ZeroShell                one app per launcher entry (/usr/share/APPLaunch/applications/*.desktop),
                          ui/m5_apps.cpp; Hal::external_open runs its Exec line with sh in
-                         /usr/share/APPLaunch, as uid 1000, with LV_LINUX_FBDEV_DEVICE and
-                         APPLAUNCH_LINUX_FBDEV_DEVICE set to the LCD's framebuffer
+                         /usr/share/APPLaunch, as uid 1000, with the variables M5's launcher
+                         sets for its apps (below)
 udev (m5-fb0-link)       /dev/fb0 -> the LCD when nothing else is fb0: many apps open /dev/fb0
                          directly, and here the LCD is usually fb1 (the firmware's boot
                          framebuffer took fb0, then went away). A real fb0 (HDMI) is left alone
@@ -225,6 +225,28 @@ ZeroShell (DRM swap)     /dev/dri/card1 is the LCD on M5's system; here the LCD'
 zeroos-apps (m5-fixups)  image/stage-zeroos/files/apps/m5-fixups runs after an M5 app is
                          installed, and before and after it is removed: see below
 ```
+
+### What an app is started with
+
+M5's launcher sets a handful of environment variables in itself, so every app it starts has
+them, and apps are written to find the screen, the keyboard and sound through them. ZeroShell
+sets the same names, with this device's values (`shell/src/hal/m5_env.h`):
+
+| Variable | Value on ZeroOS |
+| --- | --- |
+| `LV_LINUX_FBDEV_DEVICE`, `APPLAUNCH_LINUX_FBDEV_DEVICE` | The LCD's framebuffer, whichever number it has (`/dev/fb0` or `/dev/fb1`) |
+| `LV_LINUX_KEYBOARD_DEVICE`, `APPLAUNCH_LINUX_KEYBOARD_DEVICE` | The built-in keyboard, `/dev/input/by-path/platform-3f804000.i2c-event` |
+| `APPLAUNCH_LINUX_KEYBOARD_MAP` | Its keymap, `/usr/share/keymaps/tca8418_keypad_m5stack_keymap.map` |
+| `XDG_RUNTIME_DIR`, `PIPEWIRE_RUNTIME_DIR` | `/run/user/1000` |
+| `PULSE_SERVER` | `unix:/run/user/1000/pulse/native` |
+| `SDL_FBDEV` | The LCD's framebuffer. ZeroOS's own addition, for SDL 1.2 apps |
+
+The keyboard and keymap are named only when they are there. Up to ZeroOS 0.9.13 only the
+framebuffer names and `XDG_RUNTIME_DIR` were set, so an app that read the others fell back to
+whatever it had built in. The names and M5's values are from the launcher's source
+([CardputerZero/launcher](https://github.com/CardputerZero/launcher), `ext_components/cp0_lvgl/src/commount.c`).
+The rest matches too: the app starts as `sh -c <Exec>` in `/usr/share/APPLaunch`, in a process
+group of its own, and holding Esc for 3 seconds stops the whole group.
 
 ### Fix-ups for single apps
 
