@@ -172,27 +172,17 @@ much Wi-Fi power save and Bluetooth off actually save, and how much the Ethernet
 
 The built-in Ethernet port is a USB chip (SR9900A, USB id `0fe6:9900`) on the built-in hub. Left
 alone it never sleeps, and while anything on the hub is awake the USB controller raises about
-8,000 interrupts a second, cable or no cable. Four other systems for this device found the same
-thing and measured it on their own units:
-
-| Who | Measured |
-| --- | --- |
-| [Gh0st OS](https://github.com/therezor/CardPuterZeroOS) (`docs/hardware-facts.md`) | 305 mA down to 212 mA with the screen dark, and 0 interrupts a second |
-| [pupinOS](https://github.com/drobilica/pupinOS) | 1.15 W down to 0.86 W at idle |
-| [cardputerzero-batt-opt](https://github.com/vasilpetrov/cardputerzero-batt-opt) | about 423 mA down to about 275 mA with the hub switched off by hand |
-
-[zerodeck](https://github.com/vpsman/zerodeck) and
-[Kali on CardputerZero](https://github.com/on-my-machine-works/kali-on-cardputerzero) ship the
-same setting. ZeroOS's own 1.35 to 1.41 W with the screen off was measured without it.
+8,000 interrupts a second, cable or no cable. That is expected to cost about 100 mA. ZeroOS's own
+1.35 to 1.41 W with the screen off was measured with the chip awake.
 
 Since ZeroOS 0.9.14 a udev rule sets the chip's `power/control` to `auto`: it sleeps while no
 cable is linked and wakes when one is plugged in. Once everything on the hub sleeps, the hub and
 the controller stop too. What still keeps them awake: a cable that is linked, and any USB device
-plugged in that can't sleep (Gh0st OS names a TP-Link Wi-Fi dongle).
+plugged in that can't sleep (some USB Wi-Fi dongles).
 
 `zeroos-measure` shows whether it worked: "USB controller interrupts" should be near 0 a second
 with nothing plugged in, and "Built-in Ethernet chip" should read `suspended`. **Not yet measured
-on a ZeroOS unit**: the saving above is other people's, on their systems. Still to check here:
+on a ZeroOS unit**: the saving above is an estimate. Still to check:
 the draw before and after, and that a cable plugged in after the chip went to sleep comes up.
 
 ## Measured so far
