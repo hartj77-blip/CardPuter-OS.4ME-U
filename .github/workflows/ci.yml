@@ -185,6 +185,9 @@ jobs:
         run: image/tests/security-updates-test.sh
       - name: USB mount helper tests
         run: image/tests/usb-mount-test.sh
+      # The Terminal's keys, in a real tmux: Page Up scrolls back.
+      - name: Terminal scroll tests
+        run: sudo apt-get install -y -qq tmux less >/dev/null && image/tests/terminal-scroll-test.py
       - name: Package
         run: image/package.sh build/device/zeroshell build/update
       - name: Package the apps

@@ -35,6 +35,9 @@ if [ -n "$cmd" ]; then
     set -- -n "$name" "$cmd; echo; printf 'Press Enter to close'; read _; tmux detach-client 2>/dev/null"
 fi
 if tmux -f "$conf" has-session -t main 2>/dev/null; then
+    # A server from before a ZeroOS update still has the old keys: read the
+    # settings again, so new ones (Page Up to scroll back) work at once.
+    tmux -f "$conf" source-file "$conf" 2>/dev/null || true
     [ $# -gt 0 ] && tmux -f "$conf" new-window -t main "$@"
 else
     # Start the tmux server in pi's user manager, not in this service: the
