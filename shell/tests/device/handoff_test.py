@@ -50,6 +50,12 @@ black()
 for name in ("card1", "card0"):
     with open(os.path.join(here, name)) as card, open(os.path.join(here, name + ".was"), "w") as out:
         out.write(card.read())
+# What M5's launcher sets for its apps, as this one was given it.
+with open(os.path.join(here, "env"), "w") as out:
+    for name in ("LV_LINUX_FBDEV_DEVICE", "APPLAUNCH_LINUX_FBDEV_DEVICE", "LV_LINUX_KEYBOARD_DEVICE",
+                 "APPLAUNCH_LINUX_KEYBOARD_DEVICE", "APPLAUNCH_LINUX_KEYBOARD_MAP", "XDG_RUNTIME_DIR",
+                 "PIPEWIRE_RUNTIME_DIR", "PULSE_SERVER"):
+        out.write(name + "=" + os.environ.get(name, "(unset)") + "\\n")
 open(os.path.join(here, "started"), "w").close()
 while not os.path.exists(os.path.join(here, "stop")):
     time.sleep(0.05)
@@ -90,9 +96,21 @@ def main():
             with open(path, "w") as f:
                 f.write(text)
         bindir, _ = bare_path(tmp)
+        # The built-in keyboard and its keymap, where M5's launcher looks
+        # for them: under a folder standing in for / (ZS_SYSROOT).
+        root = os.path.join(tmp, "root")
+        kb = "/dev/input/by-path/platform-3f804000.i2c-event"
+        keymap = "/usr/share/keymaps/tca8418_keypad_m5stack_keymap.map"
+        for path in (kb, keymap):
+            os.makedirs(os.path.dirname(root + path))
+            open(root + path, "w").close()
+        runtime = os.path.join(tmp, "run")
+        os.makedirs(runtime)
         d = Device(binary, shim, shots, hal="--real-hal",
                    env_extra={"HOME": home, "PATH": bindir, "ZS_M5_APP_DIR": entries, "ZS_M5_STATE_DIR": notes,
-                              "ZS_M5_DRM_SWAP": f"{card1}:{card0}"})
+                              "ZS_M5_DRM_SWAP": f"{card1}:{card0}", "ZS_SYSROOT": root,
+                              "XDG_RUNTIME_DIR": runtime,
+                              "LV_LINUX_KEYBOARD_DEVICE": "/not/for/apps"})
         seen = 0   # how much of the log has been read
 
         def new_log():
@@ -143,6 +161,18 @@ def main():
             check("...and the LCD's own number gives it the other card", read(card0 + ".was") == "hdmi",
                   f"it read {read(card0 + '.was')!r}")
             check("ZeroShell says so in its log", "DRM cards swapped for it" in d.read_log())
+            # The app's environment: the names M5's launcher sets.
+            env = dict(line.split("=", 1) for line in read(os.path.join(tmp, "env")).splitlines() if "=" in line)
+            fb = env.get("LV_LINUX_FBDEV_DEVICE", "(unset)")
+            check("the app is told the framebuffer under both names",
+                  fb != "(unset)" and env.get("APPLAUNCH_LINUX_FBDEV_DEVICE") == fb, str(env))
+            check("...and the built-in keyboard, not a value meant for ZeroShell",
+                  env.get("LV_LINUX_KEYBOARD_DEVICE") == kb and env.get("APPLAUNCH_LINUX_KEYBOARD_DEVICE") == kb,
+                  str(env))
+            check("...and the keyboard's keymap", env.get("APPLAUNCH_LINUX_KEYBOARD_MAP") == keymap, str(env))
+            check("...and where sound is",
+                  env.get("XDG_RUNTIME_DIR") == runtime and env.get("PIPEWIRE_RUNTIME_DIR") == runtime
+                  and env.get("PULSE_SERVER") == f"unix:{runtime}/pulse/native", str(env))
             check("the swap library is in ~/.cache/zeroos",
                   os.path.getsize(os.path.join(home, ".cache", "zeroos", "m5-drm-shim.so")) > 1000
                   if os.path.exists(os.path.join(home, ".cache", "zeroos", "m5-drm-shim.so")) else False)
