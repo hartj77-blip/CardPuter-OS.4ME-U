@@ -1206,7 +1206,7 @@ with each setting's file:
 | Watchdog ping at most every 2.5 s (`shell/src/platform/watchdog.cpp`) | One small `sendto()`, from the loop that runs anyway |
 | CPU profiles Saver, Balanced, Performance (`shell/src/ui/power.cpp`) | Saver is on-demand capped near 70% speed; the screen-off state drops to the lowest speed |
 | Wi-Fi power save (`files/nm-wifi-powersave.conf`), Bluetooth off after 10 minutes with nothing connected | Radios cost a lot on a small battery |
-| The built-in Ethernet chip sleeps while no cable is linked (`files/90-zeroos.udev`) | Awake, it keeps the USB controller raising about 8,000 interrupts a second. Expected to save about 100 mA; not yet measured on a unit |
+| The built-in Ethernet chip, on units that have one, sleeps while no cable is linked (`files/90-zeroos.udev`) | Awake, it keeps the USB controller raising about 8,000 interrupts a second. Expected to save about 100 mA; not yet measured on a unit |
 
 The time left shown in the top bar is ZeroOS's own estimate: an average of the gauge's voltage
 times current with a 3-minute time constant, divided into the gauge's remaining charge. The

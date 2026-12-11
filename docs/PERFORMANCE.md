@@ -147,7 +147,7 @@ by doing less while awake and almost nothing while the screen is off.
 | Bluetooth off when nothing is connected | after 10 min | Settings → Bluetooth → Turn off when unused |
 | Wi-Fi off while the screen is off | off by default (after 10 min when on) | Settings → Wi-Fi off with screen |
 | Wi-Fi chip power save between beacons | on | `files/nm-wifi-powersave.conf` |
-| The built-in Ethernet chip sleeps while no cable is linked | always | `files/90-zeroos.udev` (see "The Ethernet chip and the USB controller") |
+| The built-in Ethernet chip, on units that have one, sleeps while no cable is linked | always | `files/90-zeroos.udev` (see "The Ethernet chip and the USB controller") |
 | Main loop sleeps until the next timer or key, instead of waking every 5 ms | always | `platform.cpp` |
 | Screen off: keyboard and redraw timers stop; the loop wakes every 0.5 s (to read the motion sensor) or on a key | always | `platform.cpp` |
 | Screen off as soon as it's placed face down (1.5 s) | on | Settings → Screen off face down |
@@ -170,8 +170,8 @@ much Wi-Fi power save and Bluetooth off actually save, and how much the Ethernet
 
 ### The Ethernet chip and the USB controller
 
-The built-in Ethernet port is a USB chip (SR9900A, USB id `0fe6:9900`) on the built-in hub. Left
-alone it never sleeps, and while anything on the hub is awake the USB controller raises about
+On units with the built-in Ethernet port, it is a USB chip (SR9900A, USB id `0fe6:9900`) on the
+built-in hub. Left alone it never sleeps, and while anything on the hub is awake the USB controller raises about
 8,000 interrupts a second, cable or no cable. That is expected to cost about 100 mA. ZeroOS's own
 1.35 to 1.41 W with the screen off was measured with the chip awake.
 
@@ -179,6 +179,10 @@ Since ZeroOS 0.9.14 a udev rule sets the chip's `power/control` to `auto`: it sl
 cable is linked and wakes when one is plugged in. Once everything on the hub sleeps, the hub and
 the controller stop too. What still keeps them awake: a cable that is linked, and any USB device
 plugged in that can't sleep (some USB Wi-Fi dongles).
+
+Not every unit has the chip: on one Cardputer Zero we looked at, `lsusb` lists only the USB
+controller's root hub, with no `0fe6:9900` and no `eth0`. The rule does nothing there, and
+`zeroos-measure` reads "not found" for the Ethernet chip.
 
 `zeroos-measure` shows whether it worked: "USB controller interrupts" should be near 0 a second
 with nothing plugged in, and "Built-in Ethernet chip" should read `suspended`. **Not yet measured
