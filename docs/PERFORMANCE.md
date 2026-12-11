@@ -186,9 +186,16 @@ root hub: `lsusb` lists no `0fe6:9900`, and `zeroos-measure` reads "not found" f
 chip. That is not a fault, and the rule has nothing to act on until the switch is back on **Host**.
 
 `zeroos-measure` shows whether it worked: "USB controller interrupts" should be near 0 a second
-with nothing plugged in, and "Built-in Ethernet chip" should read `suspended`. **Not yet measured
-on a ZeroOS unit**: the saving above is an estimate. Still to check:
-the draw before and after, and that a cable plugged in after the chip went to sleep comes up.
+with nothing plugged in, and "Built-in Ethernet chip" should read `suspended`. **Sleep and wake
+confirmed on a unit** (0.9.14-rc1, switch on Host): with no cable the chip was `suspended` and `eth0`
+had no carrier; with a cable in, the chip went active, `eth0` got an address and pings went out.
+**Measured on one unit** with a full `zeroos-measure` (0.9.14-rc1, 2026-12-11, 18 minutes after
+boot, on battery, screen off for the whole 60 s sample, no cable, `powersave` at 600 MHz, 21
+services running): 0 USB controller interrupts a second, the chip `suspended`, and 1.20 W on average
+(1.16 to 1.58 W), 2.9% CPU. Earlier builds measured 1.35 to 1.41 W in the same state, but that was
+another day, another build and possibly other services, so it is **not a measured saving from the
+rule**: the saving above is still an estimate. Still to check: the draw with the chip forced awake
+and asleep on the same boot.
 
 ## Measured so far
 
