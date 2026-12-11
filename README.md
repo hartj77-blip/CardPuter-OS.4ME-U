@@ -208,7 +208,10 @@ Other ways to get online:
   settings before writing the card. ZeroOS picks them up on first boot.
 - Through your phone: use the [Tether](docs/TETHER.md) app (Wi-Fi hotspot, USB or Bluetooth).
 - With a QR code: scan a Wi-Fi QR code with the [DigiCam](docs/CAMERA.md) camera app (its QR mode).
-- With a cable: the Cardputer Zero has an Ethernet port. Plug it in and it is used.
+- With a cable: the Cardputer Zero has an Ethernet port. Plug it in and it is used. If nothing
+  happens, and the USB-A port and the second USB-C port are dead too, check that the
+  **Host / Slave switch** on the left side is on **Host**: on Slave the board cuts power to them
+  ([Car](docs/CAR.md#usb-stick-mode)).
 - With a USB Wi-Fi adapter: plug it into the USB-A port. **Settings > Wi-Fi > Adapter** chooses
   between it and the built-in Wi-Fi ([details](docs/HARDWARE.md#usb-wi-fi-adapters)).
 

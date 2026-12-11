@@ -180,6 +180,11 @@ cable is linked and wakes when one is plugged in. Once everything on the hub sle
 the controller stop too. What still keeps them awake: a cable that is linked, and any USB device
 plugged in that can't sleep (some USB Wi-Fi dongles).
 
+With the **Host / Slave switch** on **Slave**, the board cuts power to the USB hub, the USB-A port,
+the other USB-C port and Ethernet ([Car](CAR.md#usb-stick-mode)), so the controller sees an empty
+root hub: `lsusb` lists no `0fe6:9900`, and `zeroos-measure` reads "not found" for the Ethernet
+chip. That is not a fault, and the rule has nothing to act on until the switch is back on **Host**.
+
 `zeroos-measure` shows whether it worked: "USB controller interrupts" should be near 0 a second
 with nothing plugged in, and "Built-in Ethernet chip" should read `suspended`. **Not yet measured
 on a ZeroOS unit**: the saving above is an estimate. Still to check:
