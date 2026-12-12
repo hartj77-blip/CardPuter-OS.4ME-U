@@ -8,6 +8,9 @@
 # (what they will notice, not how it was done). Two to five lines; leave out
 # docs and anything nobody sees. shell/tests/whats_new_test.cpp checks it.
 
+0.9.15
+- Settings, Display, Performance readout turns the CPU, memory and fps corner on or off.
+
 0.9.14
 - On units with an Ethernet port, it sleeps while no cable is plugged in, to save battery.
 - M5Stack store apps are told where the keyboard and sound are, as on M5's system.

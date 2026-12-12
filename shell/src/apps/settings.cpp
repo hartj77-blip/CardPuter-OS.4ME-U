@@ -12,6 +12,7 @@
 #include "apps/common.h"
 #include "apps/settings_sections.h"
 #include "ui/list_view.h"
+#include "ui/metrics.h"
 #include "ui/power.h"
 #include "ui/remote.h"
 #include "ui/store.h"
@@ -203,6 +204,9 @@ private:
                    [](bool on) { power().set_sleep_face_down(on); });
         }
         toggle(LV_SYMBOL_KEYBOARD, "Word suggestions", suggest_enabled(), [](bool on) { suggest_set_enabled(on); });
+        // CPU, memory and frame rate in the bottom-right corner (ui/metrics.h).
+        choice(LV_SYMBOL_LIST, "Performance readout", {{"On beta", 0}, {"On", 1}, {"Off", 2}}, int(metrics_mode()),
+               [](int v) { metrics_set_mode(MetricsMode(v)); });
     }
 
     void sound_page() {

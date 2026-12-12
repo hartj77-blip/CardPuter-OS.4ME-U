@@ -60,13 +60,14 @@ A beta device shows how it's doing and makes it easy to say so:
 - **In the corner.** CPU use, memory used and frames drawn per second, small in the
   bottom-right corner of every screen, updated each second: `CPU 12% RAM 214M 30fps`. A still
   screen draws nothing, so it reads about 1 fps; scrolling or an animation shows the real rate.
-  It is on while the device is on the beta channel (and costs a little battery: the screen is
-  redrawn once a second). `ZS_METRICS=1` or `0` in ZeroShell's environment turns it on or off
-  on any channel.
+  Settings, Display, Performance readout chooses when it shows: **On beta** (the default: while
+  the device is on the beta channel), **On** (on any channel) or **Off**. It costs a little
+  battery: the screen is redrawn once a second. `ZS_METRICS=1` or `0` in ZeroShell's environment
+  overrides the setting.
 - **System > Report** (Left or Right to the third page). The main numbers in one block, to
   photograph, and a QR code: scan it with a phone and GitHub opens a new issue with them as its
   title. Add what happened and submit.
-- **Slow moments.** While the readout is on, ZeroShell writes down every moment the screen
+- **Slow moments.** While the readout is on (on beta, or set to On), ZeroShell writes down every moment the screen
   didn't answer for 50 ms or more (one pass of its main loop: an app's work, drawing, or the
   UI being read back from swap), with the time and the app that was open, in
   `~/.local/state/zeroos/slow-frames.log`. `ZS_SLOW_MS` changes the 50.

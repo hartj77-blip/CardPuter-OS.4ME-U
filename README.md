@@ -408,7 +408,7 @@ version, and Enter installs it. No re-flashing, and your files and settings stay
 simulator offers a made-up version number. To try new versions before everyone else, switch
 the device to the beta channel: `sudo zeroos-update channel beta` (and `channel stable` to go
 back; [Beta channel](docs/UPDATE.md#beta-channel)). On beta, CPU, memory and frames per second
-show in the bottom-right corner, every moment the screen was slow to answer is logged, and
+show in the bottom-right corner (Settings, Display, Performance readout: On beta, On or Off), every moment the screen was slow to answer is logged, and
 **System > Report** (or `zeroos-report` over SSH) gathers the numbers for a report ([Reporting from a beta](docs/UPDATE.md#reporting-from-a-beta)). See
 [Updates](docs/UPDATE.md) and
 [How ZeroOS updates itself](#how-zeroos-updates-itself).
