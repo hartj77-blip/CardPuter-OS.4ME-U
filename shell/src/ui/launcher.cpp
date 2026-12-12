@@ -193,6 +193,7 @@ const SettingEntry kSettings[] = {
     {"Dim screen after", "display sleep timeout", "settings", "display", LV_SYMBOL_EYE_CLOSE},
     {"Screen off after", "display sleep timeout", "settings", "display", LV_SYMBOL_POWER},
     {"Word suggestions", "typing keyboard autocomplete autofill predict text", "settings", "display", LV_SYMBOL_KEYBOARD},
+    {"Performance readout", "cpu ram memory fps frame rate metrics beta corner", "settings", "display", LV_SYMBOL_LIST},
     {"Sound", "audio volume mute output speaker", "settings", "sound", LV_SYMBOL_VOLUME_MAX},
     {"Volume", "sound audio", "settings", "sound", LV_SYMBOL_VOLUME_MAX},
     {"Power profile", "battery saver performance", "settings", "battery", LV_SYMBOL_CHARGE},

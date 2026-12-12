@@ -1,7 +1,8 @@
 // The beta readout: CPU, memory and frames drawn per second, small in the
 // bottom-right corner, on every screen (docs/UPDATE.md, "Reporting from a
-// beta"). It is on when the device is on the beta channel (CHANNEL=beta in
-// /etc/zeroos/update.conf), or with ZS_METRICS=1 (ZS_METRICS=0: off).
+// beta"). Settings, Display, Performance readout chooses: "On beta" (the
+// default: on while the device is on the beta channel, CHANNEL=beta in
+// /etc/zeroos/update.conf), "On" or "Off". ZS_METRICS=1 or 0 overrides it.
 //   CPU 12% RAM 214M 30fps
 // CPU is all cores since the last reading; RAM is used (total - available);
 // fps counts the frames LVGL actually drew in the last second. A still screen
@@ -26,5 +27,11 @@ void metrics_build(lv_display_t* disp);
 void metrics_tick();
 // The main loop (platform.cpp): one pass of LVGL's timers took `ms`.
 void metrics_note_busy(uint32_t ms);
+
+// Settings, Display, Performance readout (pref metrics.readout).
+enum class MetricsMode { OnBeta = 0, On = 1, Off = 2 };
+MetricsMode metrics_mode();
+// Saves it and shows or hides the readout straight away.
+void metrics_set_mode(MetricsMode m);
 
 }  // namespace zs

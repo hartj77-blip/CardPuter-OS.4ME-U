@@ -3,6 +3,7 @@
 
 #include <sys/stat.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -12,6 +13,7 @@
 #include <string>
 
 #include "ui/power.h"
+#include "ui/prefs.h"
 #include "ui/shell.h"
 #include "ui/theme.h"
 
@@ -25,9 +27,14 @@ int n_ = 0;
 bool on_ = false;
 unsigned long long busy_ = 0, total_ = 0;
 
-// CHANNEL=beta in update.conf, or ZS_METRICS.
+// ZS_METRICS, else the setting, else (On beta) CHANNEL=beta in update.conf.
 bool wanted() {
     if (const char* e = std::getenv("ZS_METRICS")) return std::strcmp(e, "0") != 0;
+    switch (metrics_mode()) {
+        case MetricsMode::On: return true;
+        case MetricsMode::Off: return false;
+        case MetricsMode::OnBeta: break;
+    }
     const char* conf = std::getenv("ZEROOS_UPDATE_CONF");
     std::ifstream f(conf ? conf : "/etc/zeroos/update.conf");
     std::string line;
@@ -130,6 +137,26 @@ void log_slow(uint32_t ms) {
 
 }  // namespace
 
+static void apply(bool on) {
+    on_ = on;
+    if (!label_) return;
+    if (on) {
+        lv_obj_remove_flag(label_, LV_OBJ_FLAG_HIDDEN);
+        update();
+    } else {
+        lv_obj_add_flag(label_, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+MetricsMode metrics_mode() {
+    return MetricsMode(std::clamp(prefs::get_int("metrics.readout", 0), 0, 2));
+}
+
+void metrics_set_mode(MetricsMode m) {
+    prefs::set_int("metrics.readout", int(m));
+    apply(wanted());
+}
+
 void metrics_note_busy(uint32_t ms) {
     if (!on_ || ms < slow_ms() || Shell::get().handed_off()) return;
     log_slow(ms);
@@ -164,11 +191,7 @@ void metrics_tick() {
     // The channel can change (zeroos-update channel): look every 10 s.
     if (n_ % 100 == 0) {
         bool on = wanted();
-        if (on != on_) {
-            on_ = on;
-            if (on) lv_obj_remove_flag(label_, LV_OBJ_FLAG_HIDDEN);
-            else lv_obj_add_flag(label_, LV_OBJ_FLAG_HIDDEN);
-        }
+        if (on != on_) apply(on);
     }
     if (!on_ || power().screen_off() || Shell::get().handed_off() || n_ % 10 != 0) return;
     update();
