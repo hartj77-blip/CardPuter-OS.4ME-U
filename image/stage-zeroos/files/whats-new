@@ -8,6 +8,10 @@
 # (what they will notice, not how it was done). Two to five lines; leave out
 # docs and anything nobody sees. shell/tests/whats_new_test.cpp checks it.
 
+0.9.16
+- Close App (Del in the Alt + Tab strip) turns Mesh and Reticulum off, and they stay off after a restart.
+- Mesh stays off after a restart if its radio was stopped another way, such as by MeshZero.
+
 0.9.15
 - Settings, Display, Performance readout turns the CPU, memory and fps corner on or off.
 
