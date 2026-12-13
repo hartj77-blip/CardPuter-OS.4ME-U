@@ -48,8 +48,9 @@ builds on.
 </tr>
 </table>
 
-The home screen and five of the 33 apps you can install, taken in the
-[browser simulator](https://hartj77-blip.github.io/emu-cardputer-os.4me-u/), so the hardware and
+The home screen and five of the 34 apps you can install. Jellyfin, Media and DigiCam were taken
+on a real Cardputer Zero; the home screen, Remote and Pi-hole in the
+[browser simulator](https://hartj77-blip.github.io/emu-cardputer-os.4me-u/), so their hardware and
 server numbers are made up. [More screenshots](https://github.com/hartj77-blip/CardPuter-Apps.4ME-U#a-look-at-the-apps)
 are in the apps repository.
 
@@ -317,6 +318,8 @@ the end. Each Tab moves one along (Shift + Tab or the arrows go back), and letti
 the one picked. Esc puts the strip away. A quick Alt + Tab goes to the last app, and another goes
 back again. **Tap Alt, then Tab** opens the strip without holding anything: Tab moves along, Enter
 opens, Esc puts it away.
+
+<img src="docs/screens/alt-tab.png" width="480" alt="The Alt + Tab strip over the home screen: icons of the apps used last, with the name of the one picked and Del for Close App">
 
 **Del** in the strip is **Close App**: the app picked leaves the strip and Recent, and anything it
 still runs in the background stops too. An app that would start again at boot (Mesh, Reticulum)
