@@ -319,7 +319,9 @@ back again. **Tap Alt, then Tab** opens the strip without holding anything: Tab 
 opens, Esc puts it away.
 
 **Del** in the strip is **Close App**: the app picked leaves the strip and Recent, and anything it
-still runs in the background stops too. Closing the app that's open takes you home.
+still runs in the background stops too. An app that would start again at boot (Mesh, Reticulum)
+is turned off, so after a reboot it stays off until you turn it on in the app. Closing the app
+that's open takes you home.
 
 Only one app's screen is open at a time, so switching closes the app you leave (it saves, just as
 with Esc) and opens the other one again. Music keeps playing. Some apps keep working after you
@@ -780,7 +782,11 @@ gives up the keyboard), starts the program, and takes the screen back when the p
    Alt afterwards as another, so the app switcher (`shell/src/ui/switcher.cpp`) knows when to open
    the app picked. Apps that keep a service running after you leave them say so with a file in
    `/usr/lib/zeroos/background/` (`shell/src/ui/background.h`); the status bar and the strip read
-   from the service's cgroup whether it's running, and Close App stops it.
+   from the service's cgroup whether it's running, and Close App stops it. An app that starts
+   again at boot may put an executable `<app id>.off` beside that file; Close App runs it too, so
+   the app stays off after a reboot. If Mesh's radio daemon is stopped by anything other than the
+   Mesh app (Close App, `systemctl stop`, MeshZero taking the radio), ZeroShell counts that as
+   Mesh turned off and doesn't start it again at boot.
 4. The kernel doesn't repeat held keys on this board (the device tree lacks autorepeat), so
    ZeroShell repeats them itself.
 5. The shell offers the key to the open app's `on_key()` first. If the app doesn't take it, the

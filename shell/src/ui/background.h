@@ -11,6 +11,12 @@
 // the Alt + Tab strip (ui/switcher.h) marks it, and Close App there stops
 // every unit listed. Whether it runs is read from the unit's cgroup
 // (cgroup.events: "populated 1"), a file read, so checking costs no fork.
+//
+// An app that turns itself on again at boot (Reticulum keeps an "on" file)
+// may also install an executable <app id>.off beside it. Close App runs it
+// as the UI user after stopping the units, so closed means off until the
+// app turns it on again, after a reboot too. The "." keeps it from being
+// read as an app of its own.
 #pragma once
 
 #include <cstdint>
@@ -28,7 +34,8 @@ void background_tick(uint32_t now_ms);
 const std::vector<std::string>& background_running();
 bool background_is_running(const std::string& id);
 // Stop the app's units (systemctl stop --no-block; ZeroShell may, by the
-// app's polkit rule). False if `id` has no background file.
+// app's polkit rule), then run its .off, if it has one. False if `id` has
+// no background file.
 bool background_close(const std::string& id);
 
 }  // namespace zs
