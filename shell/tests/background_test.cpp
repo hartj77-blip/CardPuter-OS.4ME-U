@@ -1,6 +1,7 @@
 // Apps working in the background (ui/background.h): which run, read from a
 // fake /usr/lib/zeroos/background and cgroup tree.
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include <cstdio>
 #include <cstdlib>
@@ -45,6 +46,9 @@ int main() {
     write(dir + "/ragnar", "ragnar.service zeroos-ragnar-lan.service\n");
     write(dir + "/bjorn", "bjorn.service\n");
     write(dir + "/bad name", "x.service\n");
+    // Bjorn's turn-off step: it leaves a mark where the test can see it.
+    write(dir + "/bjorn.off", "#!/bin/sh\ntouch '" + root + "/bjorn-off'\n");
+    chmod((dir + "/bjorn.off").c_str(), 0755);
 
     background_tick(0);
     check("nothing running", joined(background_running()), "");
@@ -70,6 +74,11 @@ int main() {
     write(cg + "/system.slice/ragnar.service/cgroup.events", "populated 1\n");
     background_tick(10200);
     check("started again", joined(background_running()), "ragnar");
+    check(".off isn't an app", std::to_string(background_is_running("bjorn.off")), "0");
+    check("no .off run for ragnar", std::to_string(access((root + "/bjorn-off").c_str(), F_OK) == 0), "0");
+    // Closed with a .off: it runs too.
+    check("close bjorn", std::to_string(background_close("bjorn")), "1");
+    check(".off run", std::to_string(access((root + "/bjorn-off").c_str(), F_OK) == 0), "1");
     check("no file", std::to_string(background_close("pihole")), "0");
     check("bad id", std::to_string(background_close("../x")), "0");
 

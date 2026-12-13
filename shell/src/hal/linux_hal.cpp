@@ -1743,6 +1743,8 @@ private:
             else if (k == "NRestarts") restarts = std::atoi(v.c_str());
         }
         m.running = active == "active" || active == "activating" || active == "reloading";
+        // Stopped by someone else while on: counted for mesh_pump().
+        mesh_gone_ = mesh_wanted_ && active == "inactive" && now - mesh_started_at_ >= 20 ? mesh_gone_ + 1 : 0;
         // NRestarts stays up after the daemon recovers, so only a new
         // restart counts, and only for 30 s: one slow start isn't an error.
         if (mesh_restarts_ < 0) mesh_restarts_ = restarts;   // baseline after a start
@@ -1801,12 +1803,17 @@ private:
         mesh_at_ = 0;
     }
     void mesh_stop() override {
+        mesh_off();
+        run("systemctl --no-block stop meshtasticd.service");
+    }
+    // Off: not on again at boot (mesh.on), the radio back to MeshZero.
+    void mesh_off() {
         mesh_wanted_ = false;   // stop polling systemd and the journal
         prefs::set_int("mesh.on", 0);
         mesh_give_back_ = true;   // mesh_pump(), if it stays off
         mesh_stopped_at_ = time(nullptr);
         mesh_fail_until_ = 0;
-        run("systemctl --no-block stop meshtasticd.service");
+        mesh_gone_ = 0;
         mesh_at_ = 0;
         mesh_close();
     }
@@ -1838,6 +1845,17 @@ private:
         if (!mesh_wanted_) return;   // never started this session: nothing to ask
         if (now - mesh_at_ >= 3) mesh();   // refresh "running" every few seconds
         if (!mesh_cache_.running) {
+            // Stopped by someone else: Close App in the Alt + Tab strip
+            // (Mesh's background file), "systemctl stop", or MeshZero taking
+            // the radio (Conflicts=). That is off, as if turned off here, so
+            // it stays off after a reboot. Not while it starts or fails
+            // (those aren't "inactive"), not on one look (a restart is a stop
+            // and a start), and not while the system shuts down.
+            if (mesh_gone_ >= 2 && run("systemctl is-system-running 2>/dev/null").rfind("stopping", 0) != 0) {
+                std::fprintf(stderr, "zeroshell: mesh was stopped elsewhere: off\n");
+                mesh_off();
+                return;
+            }
             mesh_close();
             return;
         }
@@ -2694,6 +2712,7 @@ private:
     int mesh_fd_ = -1, mesh_seq_ = 0;
     bool mesh_wanted_ = false, mesh_no_radio_ = false;
     bool mesh_give_back_ = false;   // mesh_stop(): MeshZero's turn, if Mesh stays off
+    int mesh_gone_ = 0;   // looks in a row (mesh()) with it stopped by someone else
     bool mesh_autostart_ = false;   // on at shutdown: on again once boot has finished
     time_t mesh_autostart_at_ = 0;
     time_t mesh_stopped_at_ = 0;

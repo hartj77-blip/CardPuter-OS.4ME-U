@@ -1,6 +1,7 @@
 #include "ui/background.h"
 
 #include <dirent.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <cctype>
@@ -111,6 +112,9 @@ bool background_close(const std::string& id) {
     std::string cmd = "systemctl stop --no-block";
     for (const std::string& u : units) cmd += " " + shell_quote(u);
     run_command(cmd + " >/dev/null 2>&1");
+    // Off for good, not only now: the app's own way to stay off at boot.
+    std::string off = dir() + "/" + id + ".off";
+    if (access(off.c_str(), X_OK) == 0) run_command(shell_quote(off) + " >/dev/null 2>&1");
     // Gone from the status bar now; the next look confirms it.
     g_running.erase(std::remove(g_running.begin(), g_running.end(), id), g_running.end());
     g_closing.emplace_back(id, g_now);
