@@ -4,7 +4,8 @@
 > for you, there's no need to update straight away; newer versions are usually better, though.
 > If you use it, please [report problems and make suggestions](https://github.com/hartj77-blip/CardPuter-OS.4ME-U/issues).
 
-ZeroOS is an operating system for the [M5Stack Cardputer Zero](https://shop.m5stack.com/pages/m5-cardputerzero),
+ZeroOS is an open-source Linux operating system for the
+[M5Stack Cardputer Zero](https://shop.m5stack.com/pages/m5-cardputerzero) (also written CardputerZero),
 the pocket computer with a keyboard, a 320x170 screen and a Raspberry Pi CM0 inside.
 
 Under the hood it's Debian Linux (Raspberry Pi OS trixie, arm64). On top is a home screen built
