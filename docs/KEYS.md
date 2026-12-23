@@ -1,7 +1,8 @@
 # Keys
 
 Everything on ZeroOS works from the keyboard. Arrows move, Enter opens, and Esc (top left) goes back.
-The \` key works as Esc too.
+On a USB or Bluetooth keyboard the \` key works as Esc too, as some have no Esc key. On the built-in
+keyboard, Sym + W just types a \`.
 
 The keys are being redesigned to work the same on every screen ([UX.md](UX.md) is the plan).
 Screens move over one at a time: everything that is part of ZeroOS itself is done, and the

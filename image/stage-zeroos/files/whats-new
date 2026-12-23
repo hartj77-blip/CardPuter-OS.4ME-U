@@ -8,6 +8,9 @@
 # (what they will notice, not how it was done). Two to five lines; leave out
 # docs and anything nobody sees. shell/tests/whats_new_test.cpp checks it.
 
+0.9.17
+- Sym + W types a ` and no longer leaves the app. On other keyboards ` is still Esc.
+
 0.9.16
 - Close App (Del in Alt + Tab) turns Mesh and Reticulum off, after a restart too.
 - Mesh also stays off if something else stopped its radio, such as MeshZero.

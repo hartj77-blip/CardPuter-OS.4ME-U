@@ -423,8 +423,8 @@ show in the bottom-right corner (Settings, Display, Performance readout: On beta
 
 ### All the keys
 
-Arrow keys move, Enter opens, Esc goes back. The \` key also works as Esc. On the built-in
-keyboard the arrows are Fn + F, Z, X and C.
+Arrow keys move, Enter opens, Esc goes back. On the built-in keyboard the arrows are
+Fn + F, Z, X and C. On a USB or Bluetooth keyboard the \` key also works as Esc, as some have no Esc key.
 
 | Key | What it does |
 | --- | --- |

@@ -31,6 +31,10 @@ bool platform_reclaim_console();
 bool platform_ctrl_pending();
 // The same for Alt (tap Alt, then Tab: the last app).
 bool platform_alt_pending();
+// Whether a ` pressed now stands in for Esc: on USB and Bluetooth keyboards,
+// as some have no Esc key. Not on the built-in one, which has Esc, and where
+// Sym + W is only ever a `.
+bool platform_backtick_is_esc();
 
 // Call fn(arg) when fd has something to read, from the main loop (the UI
 // thread). On the device the loop's poll() waits on fd along with the

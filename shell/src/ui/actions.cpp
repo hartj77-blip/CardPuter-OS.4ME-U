@@ -508,7 +508,7 @@ bool actions_confirm_key(uint32_t key) {
         std::function<void()> fn = std::move(g_confirm_yes);
         actions_confirm_close();
         if (fn) fn();
-    } else if (key == LV_KEY_ESC || key == '`') {
+    } else if (key == LV_KEY_ESC) {
         actions_confirm_close();
     }
     return !is_shell_key(key);   // nothing else reaches the screen behind

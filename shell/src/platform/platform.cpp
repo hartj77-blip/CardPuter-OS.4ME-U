@@ -65,6 +65,7 @@ void platform_console_handoff(bool) {}
 bool platform_reclaim_console() { return false; }
 bool platform_ctrl_pending() { return false; }
 bool platform_alt_pending() { return false; }
+bool platform_backtick_is_esc() { return true; }
 void platform_request_quit() {}
 
 // The simulator: a snapshot of the active screen (the window has no
@@ -150,6 +151,7 @@ struct Keyboard {
 };
 std::vector<Keyboard> g_kbs;
 uint32_t g_cur_key = 0;
+KeyLayout g_cur_layout = KeyLayout::Cardputer;   // of the keyboard g_cur_key came from
 lv_indev_state_t g_cur_state = LV_INDEV_STATE_RELEASED;
 uint32_t g_last_scan = 0;
 constexpr uint32_t kRescanMs = 2000;
@@ -231,6 +233,7 @@ void keyboard_read_cb(lv_indev_t*, lv_indev_data_t* data) {
     for (auto& k : g_kbs) {
         if (k.tr.next(e)) {
             g_cur_key = e.key;
+            g_cur_layout = k.tr.layout();
             g_cur_state = e.pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
             break;
         }
@@ -382,6 +385,8 @@ bool platform_alt_pending() {
         if (k.tr.alt_pending()) return true;
     return false;
 }
+
+bool platform_backtick_is_esc() { return g_cur_layout != KeyLayout::Cardputer; }
 
 void platform_console_handoff(bool away) {
     tty_graphics(!away);
@@ -551,6 +556,7 @@ int g_w = 0, g_h = 0;
 KeyTranslator g_builtin{KeyLayout::Cardputer};
 KeyTranslator g_usb{KeyLayout::Us};
 uint32_t g_cur = 0;
+bool g_cur_builtin = true;   // g_cur came from the built-in keyboard
 lv_indev_state_t g_state = LV_INDEV_STATE_RELEASED;
 int g_dirty = 0;
 
@@ -574,8 +580,10 @@ void flush_cb(lv_display_t* d, const lv_area_t* a, uint8_t* px) {
 // One press or release per read, as keyboard_read_cb on the device.
 void read_cb(lv_indev_t*, lv_indev_data_t* data) {
     KeyEvent e;
-    if (g_builtin.next(e) || g_usb.next(e)) {
+    bool builtin = g_builtin.next(e);
+    if (builtin || g_usb.next(e)) {
         g_cur = e.key;
+        g_cur_builtin = builtin;
         g_state = e.pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
     }
     data->key = g_cur;
@@ -685,6 +693,7 @@ void platform_console_handoff(bool) {}
 bool platform_reclaim_console() { return false; }
 bool platform_ctrl_pending() { return g_builtin.ctrl_pending() || g_usb.ctrl_pending(); }
 bool platform_alt_pending() { return g_builtin.alt_pending() || g_usb.alt_pending(); }
+bool platform_backtick_is_esc() { return !g_cur_builtin; }
 void platform_request_quit() {}
 
 #else
@@ -859,6 +868,7 @@ void platform_console_handoff(bool) {}
 bool platform_reclaim_console() { return false; }
 bool platform_ctrl_pending() { return false; }
 bool platform_alt_pending() { return false; }
+bool platform_backtick_is_esc() { return true; }
 void platform_request_quit() {}
 
 #endif
