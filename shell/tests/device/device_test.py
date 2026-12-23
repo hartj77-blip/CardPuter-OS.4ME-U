@@ -24,7 +24,7 @@ ROWS = {16: "qwertyuiop", 30: "asdfghjkl", 44: "zxcvbnm", 2: "1234567890"}
 CHAR = {c: base + i for base, row in ROWS.items() for i, c in enumerate(row)}
 CHAR[" "] = 57
 # Sym layer: the stand-in codes the driver sends (keys.cpp).
-SYM = {"!": 26, "@": 27, "#": 39, "-": 71, "_": 70, "?": 93, ".": 91, ",": 90, "/": 92, ":": 80}
+SYM = {"!": 26, "@": 27, "#": 39, "-": 71, "_": 70, "?": 93, ".": 91, ",": 90, "/": 92, ":": 80, "`": 69}
 
 
 class Device:
@@ -311,9 +311,60 @@ def main():
         print(d.read_log())
         sys.exit(1)
     welcome_test(binary, shim, shots, check)
+    backtick_test(binary, shim, shots, check)
     if failures:
         sys.exit(1)
     print("device_test: all passed")
+
+
+def backtick_test(binary, shim, shots, check):
+    """` is Esc on a USB keyboard, which may have no Esc key. On the built-in
+    one Sym + W only types it: it never leaves an app or an empty text box."""
+    for layout in ("cardputer", "us"):
+        d = Device(binary, shim, shots, env_extra={"ZS_KEYMAP": layout})
+        try:
+            def backtick():
+                if layout == "us":
+                    d.tap(41)   # KEY_GRAVE
+                else:
+                    d.type("`")
+                time.sleep(0.6)
+
+            def open_app(name):
+                mark = len(d.read_log())
+                d.type(name)
+                time.sleep(0.3)
+                d.nav("enter")
+                time.sleep(0.6)
+                opened = re.findall(r"^zeroshell: open (\S+)$", d.read_log()[mark:], re.M)
+                check(f"{layout}: {name} opens", opened == [name], str(opened))
+                return len(d.read_log())
+
+            # An empty note: without the file, Notes starts with a welcome text.
+            note = os.path.join(d.dir, "Notes", "notes.txt")
+            os.makedirs(os.path.dirname(note), exist_ok=True)
+            open(note, "w").close()
+            time.sleep(1.0)
+            for name in ("settings", "notes"):   # a list, and an empty text box
+                mark = open_app(name)
+                backtick()
+                d.shot(f"backtick-{layout}-{name}")
+                home = "zeroshell: open home" in d.read_log()[mark:]
+                if layout == "us":
+                    check(f"usb keyboard: ` leaves {name}", home)
+                else:
+                    check(f"built-in keyboard: sym+w stays in {name}", not home)
+                    if name == "notes":
+                        d.type("x")
+                    d.tap(KEY["esc"], hold=1.0)
+                    time.sleep(0.6)
+                    check(f"built-in keyboard: esc leaves {name}", "zeroshell: open home" in d.read_log()[mark:])
+            if layout == "cardputer":
+                saved = open(note).read()
+                check("built-in keyboard: sym+w types a ` in an empty note", "`x" in saved, repr(saved))
+        finally:
+            rc = d.stop()
+        check(f"stops cleanly after the {layout} ` test", rc == 0, f"exit {rc}")
 
 
 def welcome_test(binary, shim, shots, check):

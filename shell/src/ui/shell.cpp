@@ -798,10 +798,14 @@ bool Shell::handle_key(uint32_t key) {
     lv_obj_t* focused = group_ ? lv_group_get_focused(group_) : nullptr;
     bool in_text = focused && lv_obj_check_type(focused, &lv_textarea_class);
     bool panel = quick_panel_is_open();
-    // Esc (top-left) is Back. ` doubles as Back for keyboards without an
-    // Esc key. In a text box it types a `, unless the box is empty: then it's
-    // Back too, so there's always a way out of a password or search box.
-    if (key == '`' && (panel || !in_text || lv_textarea_get_text(focused)[0] == '\0')) key = LV_KEY_ESC;
+    // Esc (top-left) is Back. On a USB or Bluetooth keyboard, which may have
+    // no Esc key, ` doubles as Back. In a text box it types a `, unless the
+    // box is empty: then it's Back too, so there's always a way out of a
+    // password or search box. On the built-in keyboard (Sym + W) it is only
+    // ever a `.
+    if (key == '`' && platform_backtick_is_esc() &&
+        (panel || actions_confirm_is_open() || !in_text || lv_textarea_get_text(focused)[0] == '\0'))
+        key = LV_KEY_ESC;
     // PRSC (Fn + J): first, before anything changes what is on the screen,
     // whatever is open (menus, the panel, a confirm box, any app).
     if (key == kKeyPrintScreen) {
@@ -1038,7 +1042,8 @@ bool Shell::open_external(const std::string& command) {
 }
 
 void Shell::external_key(uint32_t key, bool pressed) {
-    bool quit_key = key == LV_KEY_ESC || key == '`' || (handoff_camera_ && key == '4');
+    bool quit_key = key == LV_KEY_ESC || (key == '`' && platform_backtick_is_esc()) ||
+                    (handoff_camera_ && key == '4');
     if (pressed && quit_key) {
         if (!external_esc_since_) external_esc_since_ = lv_tick_get() | 1;   // 0 means "not held"
     } else {

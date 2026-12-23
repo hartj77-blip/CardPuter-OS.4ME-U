@@ -168,8 +168,7 @@ bool quick_panel_key(uint32_t key) {
         }
         case kKeyEnter:
         case '\r': activate(g_sel); break;
-        case kKeyEsc:
-        case '`': quick_panel_close(); break;
+        case kKeyEsc: quick_panel_close(); break;
         default:
             if (key >= '1' && key < '1' + kTiles) {
                 // Volume and brightness just take the arrows; the rest act.

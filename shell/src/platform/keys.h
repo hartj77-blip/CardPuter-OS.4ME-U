@@ -68,6 +68,7 @@ public:
     // The kernel dropped events (SYN_DROPPED): forget what is held.
     void reset();
 
+    KeyLayout layout() const { return layout_; }
     bool pending() const { return !out_.empty(); }
     bool next(KeyEvent& e);
 
