@@ -84,7 +84,7 @@ void background_tick(uint32_t now_ms) {
             if (!valid_id(id)) continue;
             std::vector<std::string> units = background_units(read_file(dir() + "/" + id));
             if (units.empty()) continue;
-            bool up = unit_running(units[0]);
+            bool up = std::any_of(units.begin(), units.end(), unit_running);
             auto c = std::find_if(g_closing.begin(), g_closing.end(), [&](auto& p) { return p.first == id; });
             if (c != g_closing.end()) {
                 // Stopped, or still there a minute on: show it as it is.
