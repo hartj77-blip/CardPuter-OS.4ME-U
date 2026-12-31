@@ -46,6 +46,7 @@ int main() {
     write(dir + "/ragnar", "ragnar.service zeroos-ragnar-lan.service\n");
     write(dir + "/bjorn", "bjorn.service\n");
     write(dir + "/bad name", "x.service\n");
+    write(dir + "/car2", "voice.service wifi.service\n");
     // Bjorn's turn-off step: it leaves a mark where the test can see it.
     write(dir + "/bjorn.off", "#!/bin/sh\ntouch '" + root + "/bjorn-off'\n");
     chmod((dir + "/bjorn.off").c_str(), 0755);
@@ -63,16 +64,25 @@ int main() {
     check("ragnar running", joined(background_running()), "ragnar");
     check("is running", std::to_string(background_is_running("ragnar")), "1");
 
+    // An app with two services shows while either runs, and not after.
+    mkdir((cg + "/system.slice/wifi.service").c_str(), 0755);
+    write(cg + "/system.slice/wifi.service/cgroup.events", "populated 1\n");
+    background_tick(2500 + 2000);
+    check("second unit running", joined(background_running()), "car2,ragnar");
+    write(cg + "/system.slice/wifi.service/cgroup.events", "populated 0\n");
+    background_tick(2500 + 4000);
+    check("second unit stopped", joined(background_running()), "ragnar");
+
     // Closed: gone at once, and not back while the service takes its time.
     check("close", std::to_string(background_close("ragnar")), "1");
     check("gone after close", joined(background_running()), "");
-    background_tick(5000);
+    background_tick(9000);
     check("still stopping", joined(background_running()), "");
     // Stopped, then started again: shown again.
     write(cg + "/system.slice/ragnar.service/cgroup.events", "populated 0\n");
-    background_tick(7600);
+    background_tick(11600);
     write(cg + "/system.slice/ragnar.service/cgroup.events", "populated 1\n");
-    background_tick(10200);
+    background_tick(14200);
     check("started again", joined(background_running()), "ragnar");
     check(".off isn't an app", std::to_string(background_is_running("bjorn.off")), "0");
     check("no .off run for ragnar", std::to_string(access((root + "/bjorn-off").c_str(), F_OK) == 0), "0");

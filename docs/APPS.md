@@ -335,10 +335,11 @@ soft-key bar, the Tab menu and Ctrl + letter shortcuts from that one list. See [
 
 An app whose service keeps working after you leave the app (Ragnar, Bjorn) installs a file named
 after its app id in `/usr/lib/zeroos/background/`, listing its systemd units, the main one
-first (`ragnar.service zeroos-ragnar-lan.service`). While the main unit runs, ZeroShell shows the
-app's icon in the status bar and a green dot on it in the Alt + Tab strip, where Close App (Del)
-runs `systemctl stop --no-block` on every unit listed, so the app's polkit rule must let the UI
-user stop them. See `shell/src/ui/background.h`. Give such a service a low priority
+first (`ragnar.service zeroos-ragnar-lan.service`). While any of them has a process running
+(ZeroOS 0.9.17 and older: only the first counts), ZeroShell shows the app's icon in the status bar
+and a green dot on it in the Alt + Tab strip, where Close App (Del) runs
+`systemctl stop --no-block` on every unit listed, so the app's polkit rule must let the UI user
+stop them. See `shell/src/ui/background.h`. Give such a service a low priority
 (`Nice=`, `CPUWeight=`, `IOSchedulingClass=idle`) so the screen and music stay smooth.
 
 New apps go there, not here. The apps still in `shell/src/apps/` and `image/apps/` are the

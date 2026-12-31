@@ -2,14 +2,15 @@
 // background (Ragnar and Bjorn scan the network until they are turned off).
 //
 // An installed app says so with a file named after its app id in
-// /usr/lib/zeroos/background/, listing its systemd units, the main one first:
+// /usr/lib/zeroos/background/, listing its systemd units:
 //
 //   # Ragnar's scanner and its LAN-access toggle
 //   ragnar.service zeroos-ragnar-lan.service
 //
-// While the main unit has processes, the status bar shows the app's icon and
-// the Alt + Tab strip (ui/switcher.h) marks it, and Close App there stops
-// every unit listed. Whether it runs is read from the unit's cgroup
+// While any of them has processes (ZeroOS 0.9.17 and older: the first one),
+// the status bar shows the app's icon and the Alt + Tab strip (ui/switcher.h)
+// marks it, and Close App there stops every unit listed. A oneshot unit that
+// stays on (a firewall rule) has none. Read from the unit's cgroup
 // (cgroup.events: "populated 1"), a file read, so checking costs no fork.
 //
 // An app that turns itself on again at boot (Reticulum keeps an "on" file)
